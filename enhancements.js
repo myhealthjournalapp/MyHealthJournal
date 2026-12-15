@@ -441,7 +441,7 @@ function getGlucoseColor(value, category, unit) {
       try {
         const wImg = new Image();
         wImg.crossOrigin = 'Anonymous';
-        wImg.src = 'app-logo.png';
+        wImg.src = 'report-watermark.png'; // 300px copy of app-logo.png keeps the PDF small
         await new Promise(resolve => {
           wImg.onload = resolve;
           wImg.onerror = resolve;
@@ -460,7 +460,7 @@ function getGlucoseColor(value, category, unit) {
       try {
         const hImg = new Image();
         hImg.crossOrigin = 'Anonymous';
-        hImg.src = 'reporting-logo.png';
+        hImg.src = 'report-header.png'; // 400px copy of reporting-logo.png keeps the PDF small
         await new Promise(resolve => {
           hImg.onload = resolve;
           hImg.onerror = resolve;

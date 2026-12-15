@@ -11,3 +11,8 @@ enabled = true
 
 [triggers]
 crons = ["*/10 * * * *"]
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "09cfea42c3c14c5eb10d1a4ede2dc8e1"
+

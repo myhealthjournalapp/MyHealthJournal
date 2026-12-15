@@ -448,10 +448,6 @@ async function uploadEmailLogsToDrive(logs) {
   return archiveExport(JSON.stringify(logs), 'EMAIL', 'json', 'application/json');
 }
 
-async function backupCodesToDrive(codes) {
-  return archiveExport(JSON.stringify({ codes }), 'CODES', 'json', 'application/json');
-}
-
 window.backupToDrive = backupToDriveV2;
 
 /* ------------------------------------------------------------------ */

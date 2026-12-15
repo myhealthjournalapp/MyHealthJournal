@@ -1,5 +1,17 @@
-const CACHE_NAME = 'my-health-journal-v1.0.0.0';
-const ASSETS = ['./','./index.html','./styles.css','./app.js','./enhancements.js','./google-api.js','./email-templates.js','./runtime-config.js','./reliability.js','./email-triggers.html','./email_icon.png','./whatsapp_icon.png','./manifest.json','./app-logo.png','./reporting-logo.png'];
+const CACHE_NAME = 'my-health-journal-v1.0.0.1';
+const ASSETS = ['./','./index.html','./styles.css','./app.js','./enhancements.js','./google-api.js','./email-templates.js','./runtime-config.js','./reliability.js','./push.js','./email-triggers.html','./email_icon.png','./whatsapp_icon.png','./manifest.json','./app-logo.png','./reporting-logo.png'];
+
+// Background push notifications (Firebase Cloud Messaging). Same public config as index.html.
+importScripts('https://www.gstatic.com/firebasejs/12.18.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/12.18.0/firebase-messaging-compat.js');
+firebase.initializeApp({
+  apiKey: "AIzaSyAUO4TJ8IlY46omW8eoQNyuClZHPUormdw",
+  authDomain: "my-health-journal-application.firebaseapp.com",
+  projectId: "my-health-journal-application",
+  messagingSenderId: "626039155068",
+  appId: "1:626039155068:web:85b7c7df69cb109d3b5cf9"
+});
+firebase.messaging();
+
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('my-health-journal-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

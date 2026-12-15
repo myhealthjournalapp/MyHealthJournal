@@ -2698,3 +2698,9 @@ select[multiple] option:checked {
 .settings-subgroup .settings-item + .settings-item {
   border-top: 1px solid #F7FAFC;
 }
+/* Notification bell in the header */
+.bell-btn { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; margin-left:6px; border:0; border-radius:50%; background:transparent; color:var(--charcoal); cursor:pointer; }
+.bell-btn:focus-visible { outline:2px solid var(--charcoal); outline-offset:2px; }
+.bell-btn.is-on { color:var(--accent, #2f7d6d); }
+.bell-btn.is-on::after { content:""; position:absolute; margin:0 0 14px 14px; width:7px; height:7px; border-radius:50%; background:var(--accent, #2f7d6d); }
+.bell-btn { position:relative; }

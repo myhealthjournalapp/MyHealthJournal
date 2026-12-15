@@ -193,6 +193,33 @@ function _setEmailIndex(email, uid) { const m = _readEmailIndex(); m[email] = ui
 function _delEmailIndex(email) { const m = _readEmailIndex(); delete m[email]; _writeEmailIndex(m); }
 function _pinKey(uid) { return 'mhj:pin:' + uid; }
 
+/* PIN storage: a salted PBKDF2 hash only. The password is never kept on this device. */
+const PIN_ITERATIONS = 150000;
+function _bytesToB64(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
+function _b64ToBytes(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+async function _derivePinHash(pin, uid, saltB64, iterations = PIN_ITERATIONS) {
+  const salt = saltB64 ? _b64ToBytes(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin + ':' + uid), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256);
+  return { salt: _bytesToB64(salt), hash: _bytesToB64(new Uint8Array(bits)), iterations };
+}
+async function _storePinRecord(uid, pin) {
+  const rec = JSON.parse(localStorage.getItem(_pinKey(uid)) || '{}');
+  delete rec.localPin;
+  delete rec.localCreds;
+  rec.pinHash = await _derivePinHash(pin, uid);
+  localStorage.setItem(_pinKey(uid), JSON.stringify(rec));
+}
+async function _checkPinHash(pin, uid, stored) {
+  const h = await _derivePinHash(pin, uid, stored.salt, stored.iterations);
+  return h.hash === stored.hash;
+}
+function _waitForAuthUser() {
+  return new Promise(resolve => {
+    const unsub = firebase.auth().onAuthStateChanged(u => { unsub(); resolve(u); });
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Login                                                               */
 /* ------------------------------------------------------------------ */
@@ -207,16 +234,27 @@ async function loginUser(identifier, password = null, pin = null) {
       const uid = _readEmailIndex()[email];
       if (!uid) throw Error('PIN not set for this account. Sign in with email and password once.');
       const rec = JSON.parse(localStorage.getItem(_pinKey(uid)) || 'null');
-      if (!rec?.localPin) throw Error('PIN not set for this account. Sign in with email and password once.');
-      if (rec.localPin !== btoa(pin + ':' + uid)) throw Error('Incorrect PIN.');
-      if (!rec.localCreds) throw Error('PIN login unavailable on this device. Use email and password once.');
-      current = (await firebase.auth().signInWithEmailAndPassword(rec.localCreds.email, atob(rec.localCreds.pw))).user;
+      if (rec?.pinHash) {
+        if (!(await _checkPinHash(pin, uid, rec.pinHash))) throw Error('Incorrect PIN.');
+        // The PIN unlocks the session Firebase keeps on this device.
+        current = await _waitForAuthUser();
+        if (!current || current.uid !== uid) throw Error('Your session has ended. Sign in with email and password once.');
+      } else if (rec?.localPin && rec.localCreds) {
+        // Legacy record: check the old PIN, sign in once with the old cached password, then migrate.
+        if (rec.localPin !== btoa(pin + ':' + uid)) throw Error('Incorrect PIN.');
+        current = (await firebase.auth().signInWithEmailAndPassword(rec.localCreds.email, atob(rec.localCreds.pw))).user;
+        await _storePinRecord(uid, pin);
+      } else {
+        throw Error('PIN not set for this account. Sign in with email and password once.');
+      }
     } else {
       current = await loginWithFirebase(email, password);
       try {
         const uid = current.uid;
+        // Never keep the password on this device; drop any old copy.
         const rec = JSON.parse(localStorage.getItem(_pinKey(uid)) || '{}');
-        rec.localCreds = { email, pw: btoa(password) };
+        delete rec.localCreds;
+        if (!rec.pinHash) delete rec.localPin;
         localStorage.setItem(_pinKey(uid), JSON.stringify(rec));
         _setEmailIndex(email, uid);
       } catch (err) { console.error('Cache creds:', err); }
@@ -401,13 +439,9 @@ async function completeRegistration() {
       recoveryEmailVerified: false
     };
     await firebase.firestore().collection('users').doc(current.uid).set(profile);
-    // Cache PIN locally
-    const pinRec = { localPin: btoa(data.pin + ':' + current.uid) };
-    localStorage.setItem(_pinKey(current.uid), JSON.stringify(pinRec));
+    // Store only a salted PIN hash on this device (never the password)
+    await _storePinRecord(current.uid, data.pin);
     _setEmailIndex(data.email.toLowerCase(), current.uid);
-    // Save local credentials too so PIN login works right away
-    pinRec.localCreds = { email: data.email.toLowerCase(), pw: btoa(data.password) };
-    localStorage.setItem(_pinKey(current.uid), JSON.stringify(pinRec));
     await hydrateUser(current, null);
     sendEmailTemplate('WELCOME');
     APP._tempRegistration = null;
@@ -450,7 +484,6 @@ async function generateNewBackupCode() {
       console.error('Failed to persist backup code:', e);
     }
 
-    if (!r.archived) showToast('New code generated, but Drive upload failed. Download it and retry later.');
     return r.code;
   } catch (e) {
     console.error('Backup code:', e);
@@ -590,12 +623,13 @@ function exportBackup(from, to) {
 
 function downloadBackupCodeFile(value) {
   if (!value) return showToast('Generate a new backup code first.');
-  downloadFile(JSON.stringify({
+  // Backup codes stay on this device: this download is never copied to Google Drive.
+  localDownload(JSON.stringify({
     uid: APP.user.uid,
     code: value,
     createdAt: new Date().toISOString(),
     instructions: 'Single use. Profile > Security > Generate New Code > Download Backup Code.'
-  }, null, 2), '', 'application/json', 'CODES');
+  }, null, 2), `MHJ_backup_code_${APP.user.uid}.json`, 'application/json');
 }
 
 /* ------------------------------------------------------------------ */
@@ -864,9 +898,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (pin) await _storePinRecord(uid, pin);
     const rec = JSON.parse(localStorage.getItem(_pinKey(uid)) || '{}');
-    if (pin) rec.localPin = btoa(pin + ':' + uid);
-    if (password) rec.localCreds = { email, pw: btoa(password) };
+    delete rec.localCreds; // never keep the password on this device
+    if (!rec.pinHash) delete rec.localPin;
     localStorage.setItem(_pinKey(uid), JSON.stringify(rec));
     _setEmailIndex(email, uid);
 

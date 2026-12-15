@@ -120,16 +120,17 @@ function requireAuth(auth) {
    is set, Firestore reads and writes from the Worker are authenticated, so
    the database rules can be owner-only. Without the secret the old open
    access is used, so nothing breaks while setup is in progress. */
-async function getServiceAccountToken() {
+async function getServiceAccountToken(scope = 'https://www.googleapis.com/auth/datastore') {
   const raw = SECRETS_ENV?.FIREBASE_SA;
   if (!raw) return null;
-  if (SA_TOKEN_CACHE.token && Date.now() < SA_TOKEN_CACHE.expiresAt - 60000) return SA_TOKEN_CACHE.token;
+  const cacheable = scope === 'https://www.googleapis.com/auth/datastore';
+  if (cacheable && SA_TOKEN_CACHE.token && Date.now() < SA_TOKEN_CACHE.expiresAt - 60000) return SA_TOKEN_CACHE.token;
   const sa = typeof raw === 'string' ? JSON.parse(raw) : raw;
   const now = Math.floor(Date.now() / 1000);
   const enc = obj => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const unsigned = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({
     iss: sa.client_email,
-    scope: 'https://www.googleapis.com/auth/datastore',
+    scope,
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600
@@ -146,7 +147,7 @@ async function getServiceAccountToken() {
   });
   if (!res.ok) throw new Error('Service account token failed: ' + await res.text());
   const data = await res.json();
-  SA_TOKEN_CACHE = { token: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 };
+  if (cacheable) SA_TOKEN_CACHE = { token: data.access_token, expiresAt: Date.now() + data.expires_in * 1000 };
   return data.access_token;
 }
 
@@ -975,18 +976,9 @@ async function handleGenerateCode(env, payload) {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   const code = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-  let archived = false, archiveError = null;
-  try {
-    const base64 = base64UrlEncodeUtf8(JSON.stringify({ code, uid: payload.uid, createdAt: new Date().toISOString() }));
-    await uploadToDrive(env, {
-      type: 'BACKUP_CODES',
-      fileName: `BackupCode_${payload.uid || 'unknown'}_${Date.now()}.json`,
-      mimeType: 'application/json',
-      base64
-    });
-    archived = true;
-  } catch (e) { archiveError = e.message; }
-  return { success: true, code, archived, archiveError };
+  // The code is NOT copied to any admin Drive folder. The app keeps it in the
+  // user's own Firestore data, which only that user can read.
+  return { success: true, code, archived: false, archiveError: null };
 }
 
 
@@ -994,10 +986,9 @@ async function handleGenerateCode(env, payload) {
    FCM PUSH
    =================================================================
    The user's FCM tokens live in users/{uid}/fcmTokens/*.
-   The Firebase Cloud Messaging HTTP v1 API needs an OAuth token
-   with the cloud-platform scope. We reuse the admin Gmail refresh
-   token — but that token must have been granted firebase.messaging
-   scope. If it hasn't, sending will fail with 403.
+   Sends through the Firebase Cloud Messaging HTTP v1 API, authorised
+   with the service account (firebase.messaging scope). Tokens are
+   stored by the app at users/{uid}/fcmTokens/{token}.
    ================================================================= */
 
 async function handleSendPush(env, payload) {
@@ -1014,7 +1005,8 @@ async function handleSendPush(env, payload) {
 
   let accessToken;
   try {
-    accessToken = await getAccessToken(env);
+    accessToken = await getServiceAccountToken('https://www.googleapis.com/auth/firebase.messaging');
+    if (!accessToken) throw new Error('Service account not configured');
   } catch (e) {
     return { success: false, error: 'Access token failed: ' + e.message };
   }
@@ -1083,6 +1075,22 @@ async function route(env, action, payload, auth) {
   }
 }
 
+/* Per-IP limits for the open (sign-in not required) actions. Counts live in the RATE_LIMIT KV binding. */
+const RATE_LIMITS = {
+  requestOTP:    { max: 5,  windowSec: 600 },
+  event:         { max: 30, windowSec: 3600 },
+  register:      { max: 10, windowSec: 3600 },
+  reset:         { max: 10, windowSec: 3600 },
+  backupRecover: { max: 10, windowSec: 3600 },
+};
+async function enforceRateLimit(env, key, rule) {
+  if (!rule || !env.RATE_LIMIT) return;
+  const bucket = `rl:${key}:${Math.floor(Date.now() / (rule.windowSec * 1000))}`;
+  const count = parseInt((await env.RATE_LIMIT.get(bucket)) || '0', 10);
+  if (count >= rule.max) throw httpError(429, 'Too many attempts. Please wait a while and try again.');
+  await env.RATE_LIMIT.put(bucket, String(count + 1), { expirationTtl: rule.windowSec * 2 });
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -1096,6 +1104,8 @@ export default {
       const body = await request.json();
       const { action, ...payload } = body;
       if (!action) return json({ error: 'Missing action' }, 400);
+      const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+      await enforceRateLimit(env, `${action}:${ip}`, RATE_LIMITS[action]);
       const auth = await verifyAuth(request);
       const result = await route(env, action, payload, auth);
       return json(result);

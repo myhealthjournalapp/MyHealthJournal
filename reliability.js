@@ -568,7 +568,8 @@ function downloadFile(content, name, mime, type) {
   localDownload(content, filename, mime);
   if (!isUserSignedIn()) { showToast('Downloaded locally. Connect Google Drive to save Drive copies.'); return; }
   archiveExport(content, type, ext, mime.split(';')[0]).then(result => {
-    const ok = result.adminDrive && result.userDrive;
+    // Success when the file reached the user's own Drive (or the admin Drive).
+    const ok = result.userDrive || result.adminDrive;
     if (ok) {
       showToast('Downloaded and saved to Drive');
     } else {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-health-journal-v1.0.0.1';
+const CACHE_NAME = 'my-health-journal-v1.0.1.0';
 const ASSETS = ['./','./index.html','./styles.css','./app.js','./enhancements.js','./google-api.js','./email-templates.js','./runtime-config.js','./reliability.js','./push.js','./email-triggers.html','./email_icon.png','./whatsapp_icon.png','./manifest.json','./app-logo.png','./reporting-logo.png'];
 
 // Background push notifications (Firebase Cloud Messaging). Same public config as index.html.

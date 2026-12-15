@@ -1781,11 +1781,32 @@ function setupEventListeners() {
     if (file.size > 500 * 1024) return showToast('File too large. Please select under 500KB');
     const reader = new FileReader();
     reader.onload = function (event) {
-      APP.avatar = event.target.result;
-      APP.avatarType = 'photo';
-      saveData();
-      updateAvatarDisplay();
-      showToast('Avatar updated successfully');
+      // Shrink to 256px JPEG so the photo fits comfortably in the Firestore profile document.
+      const img = new Image();
+      img.onload = async function () {
+        const scale = Math.min(1, 256 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        APP.avatar = dataUrl;
+        APP.avatarType = 'photo';
+        saveData();
+        updateAvatarDisplay();
+        try {
+          if (APP.user?.uid) {
+            await firebase.firestore().collection('users').doc(APP.user.uid)
+              .set({ avatar: dataUrl, avatarType: 'photo' }, { merge: true });
+          }
+          showToast('Avatar updated and saved to your account');
+        } catch (err) {
+          console.error('Avatar save:', err);
+          showToast('Avatar saved on this device only. Check your connection and try again.');
+        }
+      };
+      img.onerror = () => showToast('That file is not a valid image.');
+      img.src = event.target.result;
     };
     reader.readAsDataURL(file);
     e.target.value = '';

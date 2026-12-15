@@ -307,8 +307,9 @@ async function hydrateUser(current, stored) {
       ...new Map([...outbox, ...legacy.map(x => [readingKey(x), x])])
     ]));
   }
-  APP.avatar = stored?.avatar || '';
-  APP.avatarType = stored?.avatarType || 'initials';
+  // The Firestore profile is the source of truth for the photo, so it works on every device.
+  APP.avatar = user.avatar || stored?.avatar || '';
+  APP.avatarType = user.avatarType || stored?.avatarType || 'initials';
   APP.settings = {
     appLock: false, biometric: false, dateFormat: 'DD/MM/YYYY',
     autoBackup: false, autoBackupInterval: 'daily',

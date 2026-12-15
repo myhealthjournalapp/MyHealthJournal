@@ -310,7 +310,7 @@ function generateDriveFileName(type, name, uid, registered) {
 /* ------------------------------------------------------------------ */
 
 async function archiveExport(content, kind, extension, mimeType, opts = {}) {
-  if (!isUserSignedIn()) throw new Error('Connect your Google Drive before sending copies to either Drive.');
+  // The Administrator copy is sent even when the user has not connected their own Drive.
   const user = APP.user;
   if (!user?.uid) throw new Error('Sign in before exporting.');
   const fileName = `${generateDriveFileName(kind, user.name, user.uid, user.createdAt)}.${extension}`;

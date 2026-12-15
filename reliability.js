@@ -570,7 +570,7 @@ function downloadFile(content, name, mime, type) {
     : 'json';
   const filename = `${generateDriveFileName(type, APP.user.name, APP.user.uid, APP.user.createdAt)}.${ext}`;
   localDownload(content, filename, mime);
-  if (!isUserSignedIn()) { showToast('Downloaded locally. Connect Google Drive to save Drive copies.'); return; }
+  if (!isUserSignedIn()) showToast('Downloaded. Connect Google Drive to also save a copy in your own Drive.');
   archiveExport(content, type, ext, mime.split(';')[0]).then(result => {
     // Success when the file reached the user's own Drive (or the admin Drive).
     const ok = result.userDrive || result.adminDrive;

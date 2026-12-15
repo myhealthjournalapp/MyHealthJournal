@@ -367,19 +367,23 @@ async function sendViaEmailJS(env, { to, cc, bcc, subject, html }) {
   return { success: true };
 }
 
+// Gmail is the primary sender. EmailJS is used only if Gmail fails,
+// so one email never goes out twice.
 async function sendDual(env, payload) {
-  const results = await Promise.allSettled([
-    sendViaGmail(env, payload),
-    sendViaEmailJS(env, payload)
-  ]);
-  const gmailOk = results[0].status === 'fulfilled';
-  const emailJsOk = results[1].status === 'fulfilled';
-  return {
-    success: gmailOk || emailJsOk,
-    gmail: gmailOk,
-    emailjs: emailJsOk,
-    errors: results.filter(r => r.status === 'rejected').map(r => r.reason?.message || String(r.reason))
-  };
+  const errors = [];
+  try {
+    await sendViaGmail(env, payload);
+    return { success: true, gmail: true, emailjs: false, errors };
+  } catch (e) {
+    errors.push(e?.message || String(e));
+  }
+  try {
+    await sendViaEmailJS(env, payload);
+    return { success: true, gmail: false, emailjs: true, errors };
+  } catch (e) {
+    errors.push(e?.message || String(e));
+  }
+  return { success: false, gmail: false, emailjs: false, errors };
 }
 
 async function uploadToDrive(env, { type, fileName, mimeType, base64 }) {

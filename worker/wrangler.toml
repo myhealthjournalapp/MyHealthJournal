@@ -1,0 +1,13 @@
+﻿name = "mhj"
+main = "worker.js"
+compatibility_date = "2026-09-28"
+preview_urls = false
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+
+[triggers]
+crons = ["*/10 * * * *"]

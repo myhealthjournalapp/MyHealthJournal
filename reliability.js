@@ -357,10 +357,9 @@ async function sendOTP(email, name, purpose) {
       email, name, purpose,
       recoveryEmail: purpose === 'register' ? $id('regRecoveryEmail')?.value : ''
     });
-    // Store the challenge in sessionStorage so we can verify locally.
+    // Only the challenge id is kept here. The code is checked by the Worker.
     sessionStorage.setItem('mhj:otp', JSON.stringify({
       challengeId: r.challengeId,
-      code: r.code,
       email,
       purpose,
       expiresAt: r.expiresAt
@@ -388,7 +387,8 @@ async function verifyOTP(code) {
       sessionStorage.removeItem('mhj:otp');
       throw new Error('This code has expired. Request a new one.');
     }
-    if (stored.code !== code) throw new Error('Incorrect code.');
+    const check = await mhjApi('verifyOTP', { challengeId: stored.challengeId, code: String(code || '').trim() });
+    if (!check?.success) throw new Error(check?.error || 'Incorrect code.');
     sessionStorage.removeItem('mhj:otp');
     APP._recoveryTicket = crypto.randomUUID();
     return true;

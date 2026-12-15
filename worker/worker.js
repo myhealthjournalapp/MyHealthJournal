@@ -936,7 +936,36 @@ async function handleRequestOTP(env, payload) {
     subject,
     html
   });
-  return { success: result.success, challengeId, code, expiresAt, gmail: result.gmail, emailjs: result.emailjs };
+  // Only a hash is stored (in KV, 15 minutes). The code itself is never returned to the browser.
+  if (!env.RATE_LIMIT) throw httpError(500, 'Verification store is not configured.');
+  await env.RATE_LIMIT.put(`otp:${challengeId}`, JSON.stringify({ hash: await sha256Hex(code + ':' + challengeId), attempts: 0 }), { expirationTtl: 900 });
+  return { success: result.success, challengeId, expiresAt, gmail: result.gmail, emailjs: result.emailjs };
+}
+
+async function sha256Hex(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function handleVerifyOTP(env, payload) {
+  const challengeId = String(payload.challengeId || '');
+  const code = String(payload.code || '').trim();
+  if (!challengeId || !code) throw httpError(400, 'Missing code.');
+  if (!env.RATE_LIMIT) throw httpError(500, 'Verification store is not configured.');
+  const key = `otp:${challengeId}`;
+  const rec = JSON.parse((await env.RATE_LIMIT.get(key)) || 'null');
+  if (!rec) return { success: false, error: 'This code has expired. Request a new one.' };
+  if (rec.attempts >= 5) {
+    await env.RATE_LIMIT.delete(key);
+    return { success: false, error: 'Too many wrong codes. Request a new one.' };
+  }
+  if ((await sha256Hex(code + ':' + challengeId)) !== rec.hash) {
+    rec.attempts += 1;
+    await env.RATE_LIMIT.put(key, JSON.stringify(rec), { expirationTtl: 900 });
+    return { success: false, error: 'Incorrect code.' };
+  }
+  await env.RATE_LIMIT.delete(key); // single use
+  return { success: true };
 }
 
 async function handleEvent(env, payload, auth) {
@@ -1058,6 +1087,7 @@ async function route(env, action, payload, auth) {
   switch (action) {
     case 'ping':            return handlePing();
     case 'requestOTP':      return handleRequestOTP(env, payload);
+    case 'verifyOTP':       return handleVerifyOTP(env, payload);
     case 'event':           return handleEvent(env, payload, auth);
     case 'upload':          requireAuth(auth); return handleUpload(env, payload);
     case 'archiveExport':   requireAuth(auth); return handleUpload(env, payload);
@@ -1078,6 +1108,7 @@ async function route(env, action, payload, auth) {
 /* Per-IP limits for the open (sign-in not required) actions. Counts live in the RATE_LIMIT KV binding. */
 const RATE_LIMITS = {
   requestOTP:    { max: 5,  windowSec: 600 },
+  verifyOTP:     { max: 30, windowSec: 600 },
   event:         { max: 30, windowSec: 3600 },
   register:      { max: 10, windowSec: 3600 },
   reset:         { max: 10, windowSec: 3600 },

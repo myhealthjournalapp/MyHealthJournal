@@ -15,10 +15,16 @@
     if (el) el.hidden = !show;
   }
 
+  function hasSavedPin(record) {
+    const uid = record?.user?.uid;
+    return !!(uid && localStorage.getItem(`mhj:pin:${uid}`));
+  }
+
   function syncLoginOptions() {
     const email = localStorage.getItem('mhj:lastActive');
     const record = email ? JSON.parse(localStorage.getItem(`mhj:account:${email}`) || 'null') : null;
-    if (byId('pinLoginBtn')) byId('pinLoginBtn').hidden = !record?.settings?.appLock;
+    // PIN login is offered whenever a PIN is saved for this account, not only when app lock is on.
+    if (byId('pinLoginBtn')) byId('pinLoginBtn').hidden = !hasSavedPin(record);
     if (byId('biometricLoginBtn')) byId('biometricLoginBtn').hidden = !record?.settings?.biometric;
   }
 
@@ -39,7 +45,7 @@
     const email = localStorage.getItem('mhj:lastActive');
     const record = email ? JSON.parse(localStorage.getItem(`mhj:account:${email}`) || 'null') : null;
     if (!record) return showToast('No recent account is available on this device');
-    if (!record.settings?.appLock) return showToast('PIN login is disabled for this account');
+    if (!hasSavedPin(record)) return showToast('No PIN is set for this account. Sign in with your password, then set a PIN in Security.');
     loginUser(email, null, pin);
     toggleSheet('pinSheet', false);
   });

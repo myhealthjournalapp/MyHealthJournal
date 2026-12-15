@@ -3,7 +3,7 @@
    Setup (one time): Firebase console > Project settings > Cloud Messaging >
    Web Push certificates > copy the "Key pair" and paste it into MHJ_VAPID_KEY.
    Until that is done, the bell explains that notifications are not set up yet. */
-const MHJ_VAPID_KEY = '';
+const MHJ_VAPID_KEY = 'BPyO9hSiSGAHeGzrnGB3PWPbFIy37Mo2CcbpnZKwrZEBPpXiSz8UUP0QlqWvU5VSN6f08SzRJAo7GVE_Nf2B6uM';
 
 function mhjPushAvailable() {
   return !!MHJ_VAPID_KEY

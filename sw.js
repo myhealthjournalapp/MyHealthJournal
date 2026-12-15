@@ -10,7 +10,16 @@ firebase.initializeApp({
   messagingSenderId: "626039155068",
   appId: "1:626039155068:web:85b7c7df69cb109d3b5cf9"
 });
-firebase.messaging();
+const messaging = firebase.messaging();
+
+// Count background notifications so the bell badge can show them when the app opens.
+// FCM displays the notification itself; this only updates the unread number.
+messaging.onBackgroundMessage(async () => {
+  const cache = await caches.open('mhj-notify');
+  const prev = await cache.match('/unread-count');
+  const n = prev ? (parseInt(await prev.text(), 10) || 0) : 0;
+  await cache.put('/unread-count', new Response(String(n + 1)));
+});
 
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('my-health-journal-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

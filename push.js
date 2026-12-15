@@ -57,9 +57,48 @@ async function mhjDisablePush() {
   mhjRenderBell();
 }
 
+/* Unread notification count. Stored in the browser cache so the service worker
+   (background pushes) and the page (open app) share one number. */
+const MHJ_NOTIFY_CACHE = 'mhj-notify';
+const MHJ_NOTIFY_KEY = '/unread-count';
+
+async function mhjGetUnread() {
+  try {
+    if (!('caches' in window)) return 0;
+    const cache = await caches.open(MHJ_NOTIFY_CACHE);
+    const res = await cache.match(MHJ_NOTIFY_KEY);
+    return res ? (parseInt(await res.text(), 10) || 0) : 0;
+  } catch (e) { return 0; }
+}
+
+async function mhjSetUnread(n) {
+  try {
+    if (!('caches' in window)) return;
+    const cache = await caches.open(MHJ_NOTIFY_CACHE);
+    await cache.put(MHJ_NOTIFY_KEY, new Response(String(n)));
+  } catch (e) { console.warn('Unread count:', e); }
+  mhjRenderBadge(n);
+}
+
+function mhjRenderBadge(n) {
+  const badge = document.getElementById('bellBadge');
+  if (!badge) return;
+  badge.hidden = !n;
+  badge.textContent = n > 9 ? '10+' : String(n || '');
+  const bell = document.getElementById('notifBellBtn');
+  if (bell) bell.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications');
+}
+
+async function mhjBumpUnread() {
+  mhjSetUnread((await mhjGetUnread()) + 1);
+}
+
 function mhjInitPush() {
   mhjRenderBell();
+  mhjGetUnread().then(mhjRenderBadge);
   document.getElementById('notifBellBtn')?.addEventListener('click', async () => {
+    // Opening the bell marks the notifications as seen.
+    mhjSetUnread(0);
     try {
       if (mhjPushEnabledHere()) {
         await mhjDisablePush();
@@ -76,7 +115,10 @@ function mhjInitPush() {
   if (mhjPushAvailable()) {
     try {
       // Messages that arrive while the app is open show as an in-app toast.
-      firebase.messaging().onMessage(payload => showToast(payload.notification?.title || 'New notification'));
+      firebase.messaging().onMessage(payload => {
+        showToast(payload.notification?.title || 'New notification');
+        mhjBumpUnread();
+      });
     } catch (e) { console.warn('Push listener:', e); }
   }
 }

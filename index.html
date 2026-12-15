@@ -82,7 +82,7 @@
 <button class="quick-auth" id="openLoginSheet"><strong>Login</strong><small>Enter Your Email &amp; Password</small></button>
 <button class="quick-auth" id="pinLoginBtn"><strong>PIN</strong><small>Enter Your 5-Digits PIN</small></button>
 </div>
-<button class="biometric-btn" id="biometricLoginBtn"><span class="ui-icon">â˜·</span> Fingerprint Unlock</button>
+<button class="biometric-btn" id="biometricLoginBtn"><span class="ui-icon">☷</span> Fingerprint Unlock</button>
 <div class="preauth-options">
 <button id="goRegister">Register Account</button>
 <button id="switchAccountBtn">Switch Account</button>
@@ -104,12 +104,12 @@
 <button class="toggle-pw" data-target="loginPassword" type="button"></button>
 </div>
 </div>
-<button aria-label="Close" class="modal-close" id="closeLoginSheet">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeLoginSheet">✕</button>
 <a class="credentials-link" href="#" id="forgotPasswordLink">Forgot Your Credentials?</a>
 <button class="btn-primary" id="loginBtn">Login</button>
 </div>
 <div class="pin-sheet" hidden="" id="pinSheet">
-<button aria-label="Close" class="modal-close" id="closePinSheet">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closePinSheet">✕</button>
 <div class="modal-handle"></div>
 <h3>Quick PIN</h3>
 <div class="input-group">
@@ -236,7 +236,7 @@
 </div>
 </div>
 <button class="btn-primary" id="finishSignupBtn">Create Account</button>
-<button aria-label="Close" class="modal-close" id="backToLogin">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backToLogin">✕</button>
 </div>
 </div>
 <!-- ===== OTP VERIFICATION ===== -->
@@ -250,7 +250,7 @@
 </div>
 <button class="btn-primary" id="verifyOtpBtn">Verify OTP</button>
 <button class="btn-outline mt-8" id="resendOtpBtn">Resend OTP</button>
-<button aria-label="Close" class="modal-close" id="cancelOtpBtn">âœ•</button>
+<button aria-label="Close" class="modal-close" id="cancelOtpBtn">✕</button>
 <div class="error-msg" id="otpError" style="display:none;"></div>
 </div>
 </div>
@@ -268,7 +268,7 @@
 <span style="color:var(--gray);font-size:13px;">OR</span>
 </div>
 <button class="btn-outline" id="useBackupCodePwBtn">Use Backup Code Instead</button>
-<button aria-label="Close" class="modal-close" id="backToLoginFromForgot">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backToLoginFromForgot">✕</button>
 </div>
 </div>
 <!-- ===== FORGOT PIN ===== -->
@@ -285,7 +285,7 @@
 <span style="color:var(--gray);font-size:13px;">OR</span>
 </div>
 <button class="btn-outline" id="useBackupCodePinBtn">Use Backup Code Instead</button>
-<button aria-label="Close" class="modal-close" id="backToLoginFromPinReset">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backToLoginFromPinReset">✕</button>
 </div>
 </div>
 <!-- ===== RESET PASSWORD ===== -->
@@ -308,7 +308,7 @@
 </div>
 </div>
 <button class="btn-primary" id="resetPasswordBtn">Reset Password</button>
-<button aria-label="Close" class="modal-close" id="backToLoginFromReset">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backToLoginFromReset">✕</button>
 </div>
 </div>
 <!-- ===== RESET PIN ===== -->
@@ -331,7 +331,7 @@
 </div>
 </div>
 <button class="btn-primary" id="resetPinBtn">Reset PIN</button>
-<button aria-label="Close" class="modal-close" id="backToLoginFromResetPin">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backToLoginFromResetPin">✕</button>
 </div>
 </div>
 <!-- ===== ACCOUNT READY ===== -->
@@ -348,7 +348,7 @@
 <div class="home-header">
 <div class="greeting" id="greetingMsg">Good Morning</div>
 <div class="home-username" id="homeUserDisplay">User</div>
-<div class="home-date" id="homeDate">19 Aug 2026 Â· 01:45:07 PM</div>
+<div class="home-date" id="homeDate">19 Aug 2026 · 01:45:07 PM</div>
 </div>
 <div class="card reading-card" id="currentReadingCard">
 <div class="current-reading-panels" id="currentReadingPanels"></div>
@@ -404,7 +404,7 @@
 <select id="recGlucoseType">
 <option value="">Select timing of reading</option>
 <option value="fasting">Fasting (8+ hrs without food)</option>
-<option value="post_meal">Post-Meal (1â€“2 hrs after eating)</option>
+<option value="post_meal">Post-Meal (1–2 hrs after eating)</option>
 <option value="pre_meal">Pre-Meal (just before eating)</option>
 <option value="bedtime">Bedtime (before sleeping)</option>
 <option value="random">Random (any time)</option>
@@ -425,7 +425,7 @@
 <label>Time</label>
 <input id="recTime" step="1" type="time"/>
 </div>
-<button class="btn-outline expand-btn" id="expandDetailsBtn">ï¼‹ Add Measurement Details</button>
+<button class="btn-outline expand-btn" id="expandDetailsBtn">＋ Add Measurement Details</button>
 <div id="extraDetails" style="display:none;">
 <div class="input-group">
 <label>Symptoms (Select Multiple)</label>
@@ -506,7 +506,7 @@
 </div>
 </div>
 <button class="btn-primary" id="saveReadingBtn">Save Reading</button>
-<button aria-label="Close" class="modal-close" id="cancelRecord">âœ•</button>
+<button aria-label="Close" class="modal-close" id="cancelRecord">✕</button>
 </div>
 </div>
 <!-- ===== READING RESULT ===== -->
@@ -565,7 +565,7 @@
 <!-- ===== READING DETAIL ===== -->
 <div class="screen-view" id="view-detail">
 <div class="card">
-<button aria-label="Close" class="modal-close" id="backFromDetail">âœ•</button>
+<button aria-label="Close" class="modal-close" id="backFromDetail">✕</button>
 <div id="detailContent"></div>
 </div>
 </div>
@@ -683,7 +683,7 @@
 <label>User ID</label>
 <div class="user-id-container">
 <span id="pUserId">--</span>
-<button aria-label="Copy User ID" class="copy-btn" id="copyUserIdBtn" title="Copy User ID">âŽ˜</button>
+<button aria-label="Copy User ID" class="copy-btn" id="copyUserIdBtn" title="Copy User ID">⎘</button>
 </div>
 </div>
 <div class="profile-field"><label>Address</label><span id="pAddress">--</span></div>
@@ -693,7 +693,7 @@
 </div>
 <!-- ===== EDIT PROFILE FORM ===== -->
 <div id="profileEdit">
-<button aria-label="Close" class="modal-close" id="cancelEditProfile">âœ•</button>
+<button aria-label="Close" class="modal-close" id="cancelEditProfile">✕</button>
 <h3 style="margin-bottom:16px;font-size:18px;font-weight:600;">Edit Profile</h3>
 <div class="input-group"><label>Full Name</label><input id="editName" placeholder="Enter your full name" type="text"/></div>
 <div class="input-group"><label>Primary Email</label><input id="editEmail" placeholder="primary@email.com" type="email"/></div>
@@ -754,7 +754,7 @@
 </button>
 </nav>
 
-<div class="screen-view" id="view-privacy-policy"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="closePrivacyPolicy">Ã—</button><h1 class="legal-title">Privacy Policy</h1><p class="legal-updated">Last Updated: September 2026</p><h2>1. Introduction</h2>
+<div class="screen-view" id="view-privacy-policy"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="closePrivacyPolicy">×</button><h1 class="legal-title">Privacy Policy</h1><p class="legal-updated">Last Updated: September 2026</p><h2>1. Introduction</h2>
 <p><strong>My Health Journal</strong> ("the App," "we," "us," or "our") is committed to protecting the privacy of every user. This Privacy Policy explains what information we collect, how we use it, where it is stored, and what rights you have over your data. By using the App, you consent to the practices described here.</p>
 <h2>2. Information We Collect</h2>
 <p>We collect only what is necessary to operate the App:</p>
@@ -770,14 +770,14 @@
 <ul>
 <li>To authenticate you and provide secure access to your account.</li>
 <li>To store and display your readings back to you across your devices.</li>
-<li>To send transactional emails â€” verification codes, login alerts, password/PIN reset notifications, and confirmation of account actions.</li>
+<li>To send transactional emails — verification codes, login alerts, password/PIN reset notifications, and confirmation of account actions.</li>
 <li>To produce exports (PDF reports, CSV spreadsheets, JSON backups) that you explicitly request.</li>
 <li>To detect and warn you about potential security issues, such as logins from new devices.</li>
 </ul>
 <h2>5. Where Your Data Is Stored</h2>
 <ul>
 <li><strong>Primary storage:</strong> Your readings and profile are stored in a secure cloud database (Firebase Firestore) under your unique user identifier. Data is encrypted in transit and at rest.</li>
-<li><strong>Device storage:</strong> a local copy of your account data is cached on your device so the App works offline. You can clear this at any time in Settings â†’ Advanced â†’ Account &amp; Data Management â†’ Clear Local Data.</li>
+<li><strong>Device storage:</strong> a local copy of your account data is cached on your device so the App works offline. You can clear this at any time in Settings → Advanced → Account &amp; Data Management → Clear Local Data.</li>
 <li><strong>Google Drive:</strong> If you choose to connect your Google Drive, exports and backups are stored in your own Drive under <em>/My Health Journal/</em>. The Administrator's Drive receives a mirror copy of each export and backup for archival purposes.</li>
 </ul>
 <h2>6. Email Communications</h2>
@@ -787,7 +787,7 @@
 <li>One-Time Passwords (OTPs) for identity confirmation during sensitive operations such as password reset, PIN reset, and email verification.</li>
 <li>Transactional notifications such as login alerts, backup confirmations, and account security alerts.</li>
 </ul>
-<p>We do not send marketing emails, newsletters, or promotional content. You may opt out of the three optional summary emails (daily reminder, weekly summary, monthly summary) at any time in Settings â†’ Advanced â†’ Summary Emails.</p>
+<p>We do not send marketing emails, newsletters, or promotional content. You may opt out of the three optional summary emails (daily reminder, weekly summary, monthly summary) at any time in Settings → Advanced → Summary Emails.</p>
 <h2>7. Data Sharing</h2>
 <p>We do not sell, rent, or trade your personal information. We share data only in the following narrow circumstances:</p>
 <ul>
@@ -796,14 +796,14 @@
 <li><strong>Legal obligations:</strong> If required by a valid court order, subpoena, or applicable law.</li>
 </ul>
 <h2>8. Data Retention</h2>
-<p>Your account and readings are retained for as long as your account remains active. You may delete your account at any time from Settings â†’ Advanced â†’ Account &amp; Data Management â†’ Delete Account. Deletion removes your profile and all readings from our database and deletes your Firebase Auth account.</p>
+<p>Your account and readings are retained for as long as your account remains active. You may delete your account at any time from Settings → Advanced → Account &amp; Data Management → Delete Account. Deletion removes your profile and all readings from our database and deletes your Firebase Auth account.</p>
 <h2>9. Your Rights</h2>
 <p>You have the right to:</p>
 <ul>
 <li><strong>Access</strong> your data at any time by exporting it as PDF, CSV, or JSON from My Health Logs.</li>
 <li><strong>Correct</strong> your profile at any time from the Profile page.</li>
 <li><strong>Delete</strong> your data or your entire account from Settings.</li>
-<li><strong>Opt out</strong> of optional summary emails from Settings â†’ Advanced â†’ Summary Emails.</li>
+<li><strong>Opt out</strong> of optional summary emails from Settings → Advanced → Summary Emails.</li>
 <li><strong>Withdraw Google Drive access</strong> at any time by disconnecting Drive in Settings or by revoking the App's permissions from your Google Account.</li>
 </ul>
 <h2>10. Security</h2>
@@ -817,7 +817,7 @@
 <h2>14. Contact</h2>
 <p>For any privacy-related question or request:</p>
 <p><strong>Email:</strong> <a href="mailto:myhealthjournalapp@gmail.com">myhealthjournalapp@gmail.com</a><br/>
-<strong>WhatsApp:</strong> <a href="https://wa.me/923110177836">+92 311 0177836</a></p></div></div><div class="screen-view" id="view-terms-of-service"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="closeTermsOfService">Ã—</button><h1 class="legal-title">Terms of Service</h1><p class="legal-updated">Last Updated: September 2026</p><h2>1. Acceptance of Terms</h2>
+<strong>WhatsApp:</strong> <a href="https://wa.me/923110177836">+92 311 0177836</a></p></div></div><div class="screen-view" id="view-terms-of-service"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="closeTermsOfService">×</button><h1 class="legal-title">Terms of Service</h1><p class="legal-updated">Last Updated: September 2026</p><h2>1. Acceptance of Terms</h2>
 <p>By installing, accessing, or using <strong>My Health Journal</strong> ("the App"), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, do not use the App.</p>
 <h2>2. Purpose of the App</h2>
 <p><strong>My Health Journal</strong> is a personal health logging tool. It allows you to record blood pressure, pulse, and blood glucose readings, attach contextual notes, view trends, and export reports for your own reference or to share with your healthcare provider.</p>
@@ -849,7 +849,7 @@
 <li>You consent to these terms at signup, and you agree not to challenge them in any court of law.</li>
 </ul>
 <h2>8. Account Termination</h2>
-<p>You may delete your account and all associated data at any time from Settings â†’ Advanced â†’ Account &amp; Data Management â†’ Delete Account. Deletion is permanent; the App cannot restore deleted data.</p>
+<p>You may delete your account and all associated data at any time from Settings → Advanced → Account &amp; Data Management → Delete Account. Deletion is permanent; the App cannot restore deleted data.</p>
 <p>We may suspend or terminate access if you violate these terms, misuse the App, or attempt to compromise its security.</p>
 <h2>9. No Warranty</h2>
 <p>The App is provided <strong>" as is"</strong> and <strong>" as available"</strong> without warranties of any kind, express or implied, including but not limited to merchantability, fitness for a particular purpose, or non-infringement. We do not warrant that the App will be uninterrupted, error-free, or completely secure.</p>
@@ -866,14 +866,14 @@
 <h2>15. Contact</h2>
 <p>For any questions about these terms:</p>
 <p><strong>Email:</strong> <a href="mailto:myhealthjournalapp@gmail.com">myhealthjournalapp@gmail.com</a><br/>
-<strong>WhatsApp:</strong> <a href="https://wa.me/923110177836">+92 311 0177836</a></p></div></div><div class="screen-view" id="view-email-triggers"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="backFromEmailTriggers">Ã—</button><h2 class="section-title">Email Triggers</h2><p class="section-sub" id="emailTriggersCount"></p><div id="emailTriggersList"></div></div></div></div><!-- /screen-container -->
+<strong>WhatsApp:</strong> <a href="https://wa.me/923110177836">+92 311 0177836</a></p></div></div><div class="screen-view" id="view-email-triggers"><div class="card legal-doc"><button aria-label="Close" class="modal-close" id="backFromEmailTriggers">×</button><h2 class="section-title">Email Triggers</h2><p class="section-sub" id="emailTriggersCount"></p><div id="emailTriggersList"></div></div></div></div><!-- /screen-container -->
 </div><!-- /app -->
 <!-- ===== MODALS ===== -->
 <!-- Export Modal -->
 <div class="modal-overlay" id="exportModal">
 <div class="modal-sheet">
 <div class="modal-handle"></div>
-<button aria-label="Close" class="modal-close" id="closeExport">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeExport">✕</button>
 <h3 class="modal-title">My Health Logs</h3>
 <div class="input-group"><label>From Date</label><input id="exportFrom" type="date"/></div>
 <div class="input-group"><label>To Date</label><input id="exportTo" type="date"/></div>
@@ -887,7 +887,7 @@
 <!-- Import Modal -->
 <div class="modal-overlay" id="importModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeImport">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeImport">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Import Journal Data</h3>
 <p class="import-info">Import Your JSON Backup File to Restore Data</p>
@@ -899,7 +899,7 @@
 <!-- Avatar Selection Modal -->
 <div class="modal-overlay" id="avatarModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeAvatarModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeAvatarModal">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Choose Avatar</h3>
 <div class="avatar-options"><button class="btn-secondary avatar-option" data-avatar="initials">Use Initials</button></div>
@@ -908,7 +908,7 @@
 <!-- Security Modal -->
 <div class="modal-overlay" id="securityModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeSecurityModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeSecurityModal">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Security Settings</h3>
 <div class="settings-item">
@@ -961,7 +961,7 @@
     </p>
 <button class="btn-outline" id="showBackupCodesBtn">View Backup Codes</button>
 <div id="backupCodesPopup" style="display:none;position:relative;">
-  <button aria-label="Close" class="modal-close" id="closeBackupCodesPopupBtn">Ã—</button>
+  <button aria-label="Close" class="modal-close" id="closeBackupCodesPopupBtn">×</button>
   <h4>Your Backup Code</h4>
   <div id="backupCodesList">No code generated yet. Tap "Generate New Code".</div>
   <p class="settings-help">Generate a new code to display and download it. Previously downloaded codes remain valid until used or replaced.</p>
@@ -978,7 +978,7 @@
 <!-- Backup Code Verification Modal -->
 <div class="modal-overlay" id="backupCodeVerifyModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeBackupCodeVerify">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeBackupCodeVerify">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Enter Backup Code</h3>
 <p style="font-size:14px;color:var(--gray);margin-bottom:16px;">Enter Your Email and Backup Code to Verify Your Identity</p>
@@ -991,7 +991,7 @@
 <!-- Settings Modal -->
 <div class="modal-overlay" id="settingsModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeSettingsModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeSettingsModal">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Settings</h3>
 
@@ -1149,7 +1149,7 @@
 <!-- Medical Records Modal -->
 <div class="modal-overlay" id="medicalRecordsModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeMedicalRecordsModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeMedicalRecordsModal">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Medical Records</h3>
 <p class="settings-help">Upload PDF files of prescriptions, test reports, or any medical documents. All files are stored in a single folder in your Drive and the Administrator's Drive.</p>
@@ -1161,7 +1161,7 @@
 <!-- About Modal -->
 <div class="modal-overlay" id="aboutModal">
 <div class="modal-sheet about-sheet">
-<button aria-label="Close" class="modal-close" id="closeAboutModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeAboutModal">✕</button>
 <h3 class="about-title">About <strong><span class="orange-text">My Health Journal</span></strong></h3>
 <p class="about-description">
 <strong>My Health Journal</strong> is a secure, privacy-first application designed to help you log blood pressure, pulse, and blood glucose readings, uncover vital trends, and maintain full control of your personal health data.
@@ -1190,10 +1190,10 @@
 </thead>
 <tbody>
 <tr class="ref-yellow"><td><strong>Hypotension</strong></td><td>&lt; 90</td><td>AND</td><td>&lt; 60</td></tr>
-<tr class="ref-green"><td><strong>Normal</strong></td><td>90 â€“ 120</td><td>AND</td><td>60 â€“ 80</td></tr>
-<tr class="ref-orange"><td><strong>Elevated</strong></td><td>121 â€“ 129</td><td>AND</td><td>&lt; 80</td></tr>
-<tr class="ref-palered"><td><strong>Stage 1 Hypertension</strong></td><td>130 â€“ 139</td><td>OR</td><td>80 â€“ 89</td></tr>
-<tr class="ref-red"><td><strong>Stage 2 Hypertension</strong></td><td>140 â€“ 180</td><td>OR</td><td>90 â€“ 120</td></tr>
+<tr class="ref-green"><td><strong>Normal</strong></td><td>90 – 120</td><td>AND</td><td>60 – 80</td></tr>
+<tr class="ref-orange"><td><strong>Elevated</strong></td><td>121 – 129</td><td>AND</td><td>&lt; 80</td></tr>
+<tr class="ref-palered"><td><strong>Stage 1 Hypertension</strong></td><td>130 – 139</td><td>OR</td><td>80 – 89</td></tr>
+<tr class="ref-red"><td><strong>Stage 2 Hypertension</strong></td><td>140 – 180</td><td>OR</td><td>90 – 120</td></tr>
 <tr class="ref-purple"><td><strong>Hypertensive Crisis</strong></td><td>&gt; 180</td><td>AND/OR</td><td>&gt; 120</td></tr>
 </tbody>
 </table>
@@ -1204,9 +1204,9 @@
 </thead>
 <tbody>
 <tr class="ref-yellow"><td><strong>Severe Bradycardia</strong></td><td>&lt; 40 BPM</td></tr>
-<tr class="ref-orange"><td><strong>Low (Bradycardia)</strong></td><td>40 â€“ 59 BPM</td></tr>
-<tr class="ref-green"><td><strong>Normal</strong></td><td>60 â€“ 100 BPM</td></tr>
-<tr class="ref-palered"><td><strong>Mild Tachycardia</strong></td><td>101 â€“ 120 BPM</td></tr>
+<tr class="ref-orange"><td><strong>Low (Bradycardia)</strong></td><td>40 – 59 BPM</td></tr>
+<tr class="ref-green"><td><strong>Normal</strong></td><td>60 – 100 BPM</td></tr>
+<tr class="ref-palered"><td><strong>Mild Tachycardia</strong></td><td>101 – 120 BPM</td></tr>
 <tr class="ref-red"><td><strong>Severe Tachycardia</strong></td><td>&gt; 120 BPM</td></tr>
 </tbody>
 </table>
@@ -1221,7 +1221,7 @@
       <tr class="ref-yellow"><td>&lt; 70</td><td>&lt; 3.89</td><td>Hypoglycemia (Low)</td></tr>
       <tr class="ref-green"><td>70 to &lt; 100</td><td>3.89 to &lt; 5.56</td><td>Normoglycemia (Normal)</td></tr>
       <tr class="ref-palered"><td>100 to &lt; 126</td><td>5.56 to &lt; 7.00</td><td>Prediabetes</td></tr></tr>
-      <tr class="ref-red"><td>â‰¥ 126</td><td>â‰¥ 7.00</td><td>Diabetes Range</td></tr>
+      <tr class="ref-red"><td>≥ 126</td><td>≥ 7.00</td><td>Diabetes Range</td></tr>
     </tbody>
   </table>
 
@@ -1233,9 +1233,9 @@
     <tbody>
       <tr class="ref-yellow"><td>&lt; 70</td><td>&lt; 3.89</td><td>Hypoglycemia (Low)</td></tr>
       <tr class="ref-orange"><td>70 to &lt; 80</td><td>3.89 to &lt; 4.44</td><td>Below Target</td></tr></tr>
-      <tr class="ref-green"><td>80 â€“ 130</td><td>4.44 â€“ 7.22</td><td>Target Range</td></tr>
+      <tr class="ref-green"><td>80 – 130</td><td>4.44 – 7.22</td><td>Target Range</td></tr>
       <tr class="ref-palered"><td>&gt; 130 to &lt; 181</td><td>&gt; 7.22 to &lt; 10.06</td><td>Above Target</td></tr></tr>
-      <tr class="ref-purple"><td>â‰¥ 181</td><td>â‰¥ 10.06</td><td>Hyperglycemia (High)</td></tr>
+      <tr class="ref-purple"><td>≥ 181</td><td>≥ 10.06</td><td>Hyperglycemia (High)</td></tr>
     </tbody>
   </table>
 
@@ -1248,7 +1248,7 @@
       <tr class="ref-yellow"><td>&lt; 70</td><td>&lt; 3.89</td><td>Hypoglycemia (Low)</td></tr>
       <tr class="ref-green"><td>70 to &lt; 140</td><td>3.89 to &lt; 7.78</td><td>Normoglycemia (Normal)</td></tr>
       <tr class="ref-palered"><td>140 to &lt; 200</td><td>7.78 to &lt; 11.11</td><td>Prediabetes</td></tr></tr>
-      <tr class="ref-red"><td>â‰¥ 200</td><td>â‰¥ 11.11</td><td>Diabetes Range</td></tr>
+      <tr class="ref-red"><td>≥ 200</td><td>≥ 11.11</td><td>Diabetes Range</td></tr>
     </tbody>
   </table>
 
@@ -1260,7 +1260,7 @@
     <tbody>
       <tr class="ref-yellow"><td>&lt; 70</td><td>&lt; 3.89</td><td>Hypoglycemia (Low)</td></tr>
       <tr class="ref-green"><td>70 to &lt; 140</td><td>3.89 to &lt; 7.78</td><td>Target Range</td></tr>
-      <tr class="ref-purple"><td>â‰¥ 140</td><td>â‰¥ 7.78</td><td>Hyperglycemia (High)</td></tr>
+      <tr class="ref-purple"><td>≥ 140</td><td>≥ 7.78</td><td>Hyperglycemia (High)</td></tr>
     </tbody>
   </table>
 
@@ -1273,25 +1273,25 @@
       <tr class="ref-yellow"><td>&lt; 70</td><td>&lt; 3.89</td><td>Hypoglycemia (Low)</td></tr>
       <tr class="ref-green"><td>70 to &lt; 140</td><td>3.89 to &lt; 7.78</td><td>Normoglycemia (Normal)</td></tr>
       <tr class="ref-palered"><td>140 to &lt; 200</td><td>7.78 to &lt; 11.11</td><td>Prediabetes</td></tr></tr>
-      <tr class="ref-red"><td>â‰¥ 200</td><td>â‰¥ 11.11</td><td>Diabetes Range</td></tr>
+      <tr class="ref-red"><td>≥ 200</td><td>≥ 11.11</td><td>Diabetes Range</td></tr>
     </tbody>
   </table>
 </div>
-<p>Conversion: mg/dL Ã· 18 = mmol/L | mmol/L Ã— 18 = mg/dL</p>
+<p>Conversion: mg/dL ÷ 18 = mmol/L | mmol/L × 18 = mg/dL</p>
 <p>Each category is summarized separately because target ranges differ. Averages, highs, and lows are never combined across categories.</p>
-<p>Reference values in mmol/L are rounded; classification uses the unrounded mg/dL value. Pre-meal 70â€“79 mg/dL is shown as Below Target.</p>
+<p>Reference values in mmol/L are rounded; classification uses the unrounded mg/dL value. Pre-meal 70–79 mg/dL is shown as Below Target.</p>
 <h5 class="about-sub-heading">Measurement Score</h5>
 <table class="about-table">
 <thead>
 <tr><th>Grade</th><th>Measurement Score</th><th>Target Standard</th></tr>
 </thead>
 <tbody>
-<tr class="ref-purple"><td><strong>Awful</strong></td><td>â‰¤ 39%</td><td>Needs significant tracking improvement</td></tr>
-<tr class="ref-red"><td><strong>Poor</strong></td><td>40% â€“ 59%</td><td>Inconsistent tracking</td></tr>
-<tr class="ref-palered"><td><strong>Below Average</strong></td><td>60% â€“ 69%</td><td>Moderate log gaps</td></tr>
-<tr class="ref-yellow"><td><strong>Average</strong></td><td>70% â€“ 79%</td><td>Acceptable baseline tracking</td></tr>
-<tr class="ref-orange"><td><strong>Good</strong></td><td>80% â€“ 89%</td><td>Strong logging consistency</td></tr>
-<tr class="ref-green"><td><strong>Excellent</strong></td><td>â‰¥ 90%</td><td>Optimal diagnostic log quality</td></tr>
+<tr class="ref-purple"><td><strong>Awful</strong></td><td>≤ 39%</td><td>Needs significant tracking improvement</td></tr>
+<tr class="ref-red"><td><strong>Poor</strong></td><td>40% – 59%</td><td>Inconsistent tracking</td></tr>
+<tr class="ref-palered"><td><strong>Below Average</strong></td><td>60% – 69%</td><td>Moderate log gaps</td></tr>
+<tr class="ref-yellow"><td><strong>Average</strong></td><td>70% – 79%</td><td>Acceptable baseline tracking</td></tr>
+<tr class="ref-orange"><td><strong>Good</strong></td><td>80% – 89%</td><td>Strong logging consistency</td></tr>
+<tr class="ref-green"><td><strong>Excellent</strong></td><td>≥ 90%</td><td>Optimal diagnostic log quality</td></tr>
 </tbody>
 </table>
 <h4 class="about-section-heading">User Manual &amp; Data Management</h4>
@@ -1311,17 +1311,17 @@
 <strong>My Health Journal</strong> is strictly a personal data-logging tool and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider.
     </p>
 <h4 class="about-section-heading">Terms of Service &amp; Privacy Policy</h4>
-<h5 class="about-sub-heading">Terms of Service</h5><p>This is a personal health logging tool, provided as available. Classifications are informational and do not replace medical advice. Review the full terms for account responsibilities and data management.</p><h5 class="about-sub-heading">Privacy Policy</h5><p>Your profile and readings are stored in Firebase and cached on your device. While your Google Drive is connected, requested exports and scheduled backups also send a mirror copy to the Administratorâ€™s Drive. Read the full policy for details.</p><div class="about-legal-buttons"><button class="btn-outline" id="openPrivacyPolicyBtn">Privacy Policy</button><button class="btn-outline" id="openTermsOfServiceBtn">Terms of Service</button></div>
+<h5 class="about-sub-heading">Terms of Service</h5><p>This is a personal health logging tool, provided as available. Classifications are informational and do not replace medical advice. Review the full terms for account responsibilities and data management.</p><h5 class="about-sub-heading">Privacy Policy</h5><p>Your profile and readings are stored in Firebase and cached on your device. While your Google Drive is connected, requested exports and scheduled backups also send a mirror copy to the Administrator’s Drive. Read the full policy for details.</p><div class="about-legal-buttons"><button class="btn-outline" id="openPrivacyPolicyBtn">Privacy Policy</button><button class="btn-outline" id="openTermsOfServiceBtn">Terms of Service</button></div>
 
 <h4 class="about-section-heading">How to Navigate the App?</h4>
-<p><strong>My Health Journal</strong> is organised around five main screens, reachable from the bottom navigation bar â€” <strong>Home</strong>, <strong>History</strong>, <strong>Trends</strong>, <strong>Settings</strong>, and <strong>Profile</strong> â€” plus an orange <strong>+</strong> button in the centre of the bottom navigation for recording a new measurement, and an avatar menu in the top-right corner for account actions.</p>
+<p><strong>My Health Journal</strong> is organised around five main screens, reachable from the bottom navigation bar — <strong>Home</strong>, <strong>History</strong>, <strong>Trends</strong>, <strong>Settings</strong>, and <strong>Profile</strong> — plus an orange <strong>+</strong> button in the centre of the bottom navigation for recording a new measurement, and an avatar menu in the top-right corner for account actions.</p>
 <ol class="about-ordered-list">
 <li>
 <strong>Home</strong>
 <p>Your daily dashboard. It shows three things at once:</p>
 <ul class="about-feature-list">
 <li><strong>Current Reading:</strong> three equal panels displaying the latest Blood Pressure, Pulse, and Blood Glucose values from today, each with its classification.</li>
-<li><strong>Today's Snapshot:</strong> per-metric summaries â€” Blood Pressure Today, Pulse Today, and Blood Glucose Today. The Glucose panel is further broken down into its five timing categories (Fasting, Pre Meal, Post Meal, Bedtime, Random), each with its own Average, Highest, Lowest, Count, and Measurement Score.</li>
+<li><strong>Today's Snapshot:</strong> per-metric summaries — Blood Pressure Today, Pulse Today, and Blood Glucose Today. The Glucose panel is further broken down into its five timing categories (Fasting, Pre Meal, Post Meal, Bedtime, Random), each with its own Average, Highest, Lowest, Count, and Measurement Score.</li>
 <li><strong>Today's Readings Table:</strong> a list of every reading you have logged today, in chronological order, with values and classification pills for each metric.</li>
 </ul>
 <p>Use the blue <strong>+ Record Measurement</strong> button, or the orange <strong>+</strong> button in the centre of the bottom navigation, to log a new reading at any time.</p></li>
@@ -1333,7 +1333,7 @@
 <p>Readings are displayed in a table with columns for Serial, Blood Pressure, Pulse, Blood Glucose, and Time. Each value has a small colour-coded classification label below it.</p>
 <p><strong>Actions:</strong></p>
 <ul class="about-feature-list">
-<li><strong>View:</strong> tap any row to open the full detail of that reading â€” date, time, window, position, arm, medication, meal, activity, intake, symptoms, and notes.</li>
+<li><strong>View:</strong> tap any row to open the full detail of that reading — date, time, window, position, arm, medication, meal, activity, intake, symptoms, and notes.</li>
 <li><strong>Edit:</strong> use the <strong>Edit Reading</strong> button inside the reading detail view to correct values, unit, category, or timestamp. Every edit is logged with a timestamp under <strong>Edit History</strong>.</li>
 <li><strong>Delete:</strong> use the <strong>Delete Reading</strong> button inside the reading detail view.</li>
 <li><strong>Bulk select:</strong> right-click (or long-press on mobile) any reading to reveal checkboxes, then Export or Delete multiple readings at once.</li>
@@ -1344,7 +1344,7 @@
 <li>
 <strong>Trends</strong>
 <p>Visual analysis of your readings over time.</p>
-<p><strong>Date filters:</strong> same options as History â€” Today through 180 Days, or a Custom range.</p>
+<p><strong>Date filters:</strong> same options as History — Today through 180 Days, or a Custom range.</p>
 <p><strong>Summary statistics:</strong> for the selected range, you see Average, Highest, Lowest, Count, Measurement Score, and Average Classification for Blood Pressure, Pulse, and each glucose category.</p>
 <p><strong>Chart options:</strong></p>
 <ul class="about-feature-list">
@@ -1360,11 +1360,11 @@
 <strong>Settings</strong>
 <p>Configuration for backup, exports, emails, security, and account actions. Opens from either the <strong>Settings</strong> button in the bottom navigation, or the avatar menu. It has five sections:</p>
 <ol class="about-ordered-list">
-<li><strong>Account Management</strong> â€” View Profile, Security Settings (PIN, password, biometric, backup codes), and Privacy &amp; Data (clear local data, clear journal, delete account).</li>
-<li><strong>Backup &amp; Exports</strong> â€” Connect Your Google Drive, Automatic Google Drive Backup, Backup to Google Drive, Download Backup File, Export PDF Report, Export CSV Spreadsheet, and Import Backup File.</li>
-<li><strong>Medical Records</strong> â€” Add New Medical Record, Backup Medical Records to Google Drive, and View Medical Records.</li>
-<li><strong>Emails</strong> â€” Summary Emails (Optional), Email Delivery Logs, and Download Change Logs.</li>
-<li><strong>About</strong> â€” full information about the app.</li>
+<li><strong>Account Management</strong> — View Profile, Security Settings (PIN, password, biometric, backup codes), and Privacy &amp; Data (clear local data, clear journal, delete account).</li>
+<li><strong>Backup &amp; Exports</strong> — Connect Your Google Drive, Automatic Google Drive Backup, Backup to Google Drive, Download Backup File, Export PDF Report, Export CSV Spreadsheet, and Import Backup File.</li>
+<li><strong>Medical Records</strong> — Add New Medical Record, Backup Medical Records to Google Drive, and View Medical Records.</li>
+<li><strong>Emails</strong> — Summary Emails (Optional), Email Delivery Logs, and Download Change Logs.</li>
+<li><strong>About</strong> — full information about the app.</li>
 </ol>
 </li>
 
@@ -1385,13 +1385,13 @@
 <strong>Avatar Menu</strong>
 <p>The circular avatar in the top-right corner opens a quick menu with:</p>
 <ul class="about-feature-list">
-<li><strong>Account Management</strong> â€” opens Settings â†’ Account Management.</li>
-<li><strong>Data Management</strong> â€” opens Settings â†’ Backup &amp; Exports.</li>
-<li><strong>Export PDF</strong> â€” generates a PDF report of your readings.</li>
-<li><strong>Medical Records</strong> â€” opens the Medical Records module.</li>
-<li><strong>Security</strong> â€” opens Security Settings directly.</li>
-<li><strong>Settings</strong> â€” opens the full Settings panel.</li>
-<li><strong>Logout</strong> â€” signs you out of the current device.</li>
+<li><strong>Account Management</strong> — opens Settings → Account Management.</li>
+<li><strong>Data Management</strong> — opens Settings → Backup &amp; Exports.</li>
+<li><strong>Export PDF</strong> — generates a PDF report of your readings.</li>
+<li><strong>Medical Records</strong> — opens the Medical Records module.</li>
+<li><strong>Security</strong> — opens Security Settings directly.</li>
+<li><strong>Settings</strong> — opens the full Settings panel.</li>
+<li><strong>Logout</strong> — signs you out of the current device.</li>
 </ul>
 <p>You can also reach Settings directly from the <strong>Settings</strong> button in the bottom navigation bar.</p>
 </li>
@@ -1399,7 +1399,7 @@
 <li>
 <strong>Multi-Device Sync</strong>
 <p>You can sign in to <strong>My Health Journal</strong> on multiple devices with the same account. Every reading, profile change, and setting is synced to a secure cloud database (Firebase Firestore) in real time.</p>
-<p>When you add, update, or delete a reading on one device, the change appears on all other signed-in devices within seconds â€” without needing to refresh.</p>
+<p>When you add, update, or delete a reading on one device, the change appears on all other signed-in devices within seconds — without needing to refresh.</p>
 <p><strong>What syncs automatically:</strong></p>
 <ul class="about-feature-list">
 <li>All blood pressure, pulse, and blood glucose readings</li>
@@ -1424,69 +1424,69 @@
 </thead>
 <tbody>
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Profile</td></tr>
-<tr><td>Full name, phone, date of birth, gender, address, blood group, emergency contact, general notes</td><td>Avatar menu (top-right) â†’ Account Management â†’ View Profile</td></tr>
-<tr><td>Primary email</td><td>Avatar menu (top-right) â†’ Account Management â†’ View Profile â†’ Primary Email field</td></tr>
-<tr><td>Recovery email</td><td>Avatar menu (top-right) â†’ Account Management â†’ View Profile â†’ Recovery Email field</td></tr>
-<tr><td>Profile photo or avatar</td><td>Profile screen â†’ tap the avatar to reveal Upload Photo / Change Avatar buttons</td></tr>
+<tr><td>Full name, phone, date of birth, gender, address, blood group, emergency contact, general notes</td><td>Avatar menu (top-right) → Account Management → View Profile</td></tr>
+<tr><td>Primary email</td><td>Avatar menu (top-right) → Account Management → View Profile → Primary Email field</td></tr>
+<tr><td>Recovery email</td><td>Avatar menu (top-right) → Account Management → View Profile → Recovery Email field</td></tr>
+<tr><td>Profile photo or avatar</td><td>Profile screen → tap the avatar to reveal Upload Photo / Change Avatar buttons</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Security</td></tr>
-<tr><td>Enable or disable the app PIN lock</td><td>Settings â†’ Account Management â†’ Security Settings â†’ Enable PIN</td></tr>
-<tr><td>Enable or disable biometric (fingerprint) verification</td><td>Settings â†’ Account Management â†’ Security Settings â†’ Enable Biometric Verification</td></tr>
-<tr><td>Change your account password</td><td>Settings â†’ Account Management â†’ Security Settings â†’ New Password</td></tr>
-<tr><td>Change your 5-digit PIN</td><td>Settings â†’ Account Management â†’ Security Settings â†’ New PIN</td></tr>
-<tr><td>Generate a new backup code</td><td>Settings â†’ Account Management â†’ Security Settings â†’ Backup Codes â†’ Generate New Code</td></tr>
-<tr><td>View your current backup code</td><td>Settings â†’ Account Management â†’ Security Settings â†’ Backup Codes â†’ View Backup Codes</td></tr>
-<tr><td>Download your backup code</td><td>Settings â†’ Account Management â†’ Security Settings â†’ Backup Codes â†’ Download Code</td></tr>
-<tr><td>Verify your primary email</td><td>Profile screen â†’ tap the badge next to Primary Email</td></tr>
-<tr><td>Verify your recovery email</td><td>Profile screen â†’ tap the badge next to Recovery Email</td></tr>
+<tr><td>Enable or disable the app PIN lock</td><td>Settings → Account Management → Security Settings → Enable PIN</td></tr>
+<tr><td>Enable or disable biometric (fingerprint) verification</td><td>Settings → Account Management → Security Settings → Enable Biometric Verification</td></tr>
+<tr><td>Change your account password</td><td>Settings → Account Management → Security Settings → New Password</td></tr>
+<tr><td>Change your 5-digit PIN</td><td>Settings → Account Management → Security Settings → New PIN</td></tr>
+<tr><td>Generate a new backup code</td><td>Settings → Account Management → Security Settings → Backup Codes → Generate New Code</td></tr>
+<tr><td>View your current backup code</td><td>Settings → Account Management → Security Settings → Backup Codes → View Backup Codes</td></tr>
+<tr><td>Download your backup code</td><td>Settings → Account Management → Security Settings → Backup Codes → Download Code</td></tr>
+<tr><td>Verify your primary email</td><td>Profile screen → tap the badge next to Primary Email</td></tr>
+<tr><td>Verify your recovery email</td><td>Profile screen → tap the badge next to Recovery Email</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Google Drive &amp; Backups</td></tr>
-<tr><td>Connect your Google Drive</td><td>Settings â†’ Backup &amp; Exports â†’ Connect Your Google Drive â†’ Connect Google Drive</td></tr>
-<tr><td>Disconnect your Google Drive</td><td>Settings â†’ Backup &amp; Exports â†’ Connect Your Google Drive â†’ Disconnect</td></tr>
-<tr><td>See which Google account is connected</td><td>Settings â†’ Backup &amp; Exports â†’ Connect Your Google Drive (status line shows the connected email)</td></tr>
-<tr><td>Turn automatic Drive backup on or off</td><td>Settings â†’ Backup &amp; Exports â†’ Automatic Google Drive Backup â†’ Enable Automatic Backup checkbox</td></tr>
-<tr><td>Change how often automatic backup runs</td><td>Settings â†’ Backup &amp; Exports â†’ Automatic Google Drive Backup â†’ Backup Interval dropdown (Daily, 3, 7, 14, 30, 60, 90, 180 days, or Custom)</td></tr>
-<tr><td>Save the automatic backup schedule</td><td>Settings â†’ Backup &amp; Exports â†’ Automatic Google Drive Backup â†’ Save Schedule</td></tr>
-<tr><td>Run a backup immediately</td><td>Settings â†’ Backup &amp; Exports â†’ Backup to Google Drive â†’ Backup Now</td></tr>
-<tr><td>Download a backup file to your device</td><td>Settings â†’ Backup &amp; Exports â†’ Download Backup File â†’ Download</td></tr>
-<tr><td>Export readings as PDF</td><td>Settings â†’ Backup &amp; Exports â†’ Export PDF Report â†’ Export</td></tr>
-<tr><td>Export readings as CSV</td><td>Settings â†’ Backup &amp; Exports â†’ Export CSV Spreadsheet â†’ Export</td></tr>
-<tr><td>Import a backup file</td><td>Settings â†’ Backup &amp; Exports â†’ Import Backup File â†’ Import</td></tr>
+<tr><td>Connect your Google Drive</td><td>Settings → Backup &amp; Exports → Connect Your Google Drive → Connect Google Drive</td></tr>
+<tr><td>Disconnect your Google Drive</td><td>Settings → Backup &amp; Exports → Connect Your Google Drive → Disconnect</td></tr>
+<tr><td>See which Google account is connected</td><td>Settings → Backup &amp; Exports → Connect Your Google Drive (status line shows the connected email)</td></tr>
+<tr><td>Turn automatic Drive backup on or off</td><td>Settings → Backup &amp; Exports → Automatic Google Drive Backup → Enable Automatic Backup checkbox</td></tr>
+<tr><td>Change how often automatic backup runs</td><td>Settings → Backup &amp; Exports → Automatic Google Drive Backup → Backup Interval dropdown (Daily, 3, 7, 14, 30, 60, 90, 180 days, or Custom)</td></tr>
+<tr><td>Save the automatic backup schedule</td><td>Settings → Backup &amp; Exports → Automatic Google Drive Backup → Save Schedule</td></tr>
+<tr><td>Run a backup immediately</td><td>Settings → Backup &amp; Exports → Backup to Google Drive → Backup Now</td></tr>
+<tr><td>Download a backup file to your device</td><td>Settings → Backup &amp; Exports → Download Backup File → Download</td></tr>
+<tr><td>Export readings as PDF</td><td>Settings → Backup &amp; Exports → Export PDF Report → Export</td></tr>
+<tr><td>Export readings as CSV</td><td>Settings → Backup &amp; Exports → Export CSV Spreadsheet → Export</td></tr>
+<tr><td>Import a backup file</td><td>Settings → Backup &amp; Exports → Import Backup File → Import</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Medical Records</td></tr>
-<tr><td>Add a new medical record (PDF)</td><td>Settings â†’ Medical Records â†’ Add New Medical Record</td></tr>
-<tr><td>Back up all your medical records to Google Drive</td><td>Settings â†’ Medical Records â†’ Backup Medical Records to Google Drive</td></tr>
-<tr><td>View or open your medical records</td><td>Settings â†’ Medical Records â†’ View Medical Records</td></tr>
-<tr><td>Delete a medical record</td><td>Settings â†’ Medical Records â†’ View Medical Records â†’ Delete button on the record</td></tr>
+<tr><td>Add a new medical record (PDF)</td><td>Settings → Medical Records → Add New Medical Record</td></tr>
+<tr><td>Back up all your medical records to Google Drive</td><td>Settings → Medical Records → Backup Medical Records to Google Drive</td></tr>
+<tr><td>View or open your medical records</td><td>Settings → Medical Records → View Medical Records</td></tr>
+<tr><td>Delete a medical record</td><td>Settings → Medical Records → View Medical Records → Delete button on the record</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Emails</td></tr>
-<tr><td>Turn the daily reading reminder on or off</td><td>Settings â†’ Emails â†’ Summary Emails (Optional) â†’ Daily Reading Reminder checkbox</td></tr>
-<tr><td>Turn the weekly summary on or off</td><td>Settings â†’ Emails â†’ Summary Emails (Optional) â†’ Weekly Summary checkbox</td></tr>
-<tr><td>Turn the fortnightly summary on or off</td><td>Settings â†’ Emails â†’ Summary Emails (Optional) â†’ Fortnightly Summary checkbox</td></tr>
-<tr><td>Turn the monthly summary on or off</td><td>Settings â†’ Emails â†’ Summary Emails (Optional) â†’ Monthly Summary checkbox</td></tr>
-<tr><td>Save your email preferences</td><td>Settings â†’ Emails â†’ Summary Emails (Optional) â†’ Save Email Preferences</td></tr>
-<tr><td>View email delivery history</td><td>Settings â†’ Emails â†’ Email Delivery Logs â†’ Open</td></tr>
-<tr><td>Download change logs</td><td>Settings â†’ Emails â†’ Download Change Logs â†’ Download</td></tr>
+<tr><td>Turn the daily reading reminder on or off</td><td>Settings → Emails → Summary Emails (Optional) → Daily Reading Reminder checkbox</td></tr>
+<tr><td>Turn the weekly summary on or off</td><td>Settings → Emails → Summary Emails (Optional) → Weekly Summary checkbox</td></tr>
+<tr><td>Turn the fortnightly summary on or off</td><td>Settings → Emails → Summary Emails (Optional) → Fortnightly Summary checkbox</td></tr>
+<tr><td>Turn the monthly summary on or off</td><td>Settings → Emails → Summary Emails (Optional) → Monthly Summary checkbox</td></tr>
+<tr><td>Save your email preferences</td><td>Settings → Emails → Summary Emails (Optional) → Save Email Preferences</td></tr>
+<tr><td>View email delivery history</td><td>Settings → Emails → Email Delivery Logs → Open</td></tr>
+<tr><td>Download change logs</td><td>Settings → Emails → Download Change Logs → Download</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Privacy &amp; Data</td></tr>
-<tr><td>Clear this account from this device only</td><td>Settings â†’ Account Management â†’ Privacy &amp; Data â†’ Clear This Account From This Device</td></tr>
-<tr><td>Delete all readings but keep the account</td><td>Settings â†’ Account Management â†’ Privacy &amp; Data â†’ Clear Journal, Keep Account</td></tr>
-<tr><td>Permanently delete your account and all data</td><td>Settings â†’ Account Management â†’ Privacy &amp; Data â†’ Delete Account &amp; Data</td></tr>
+<tr><td>Clear this account from this device only</td><td>Settings → Account Management → Privacy &amp; Data → Clear This Account From This Device</td></tr>
+<tr><td>Delete all readings but keep the account</td><td>Settings → Account Management → Privacy &amp; Data → Clear Journal, Keep Account</td></tr>
+<tr><td>Permanently delete your account and all data</td><td>Settings → Account Management → Privacy &amp; Data → Delete Account &amp; Data</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Readings</td></tr>
-<tr><td>Add a new reading</td><td>Home â†’ "+ Record Measurement", or the orange <strong>+</strong> button in the centre of the bottom navigation</td></tr>
-<tr><td>Edit an existing reading</td><td>History â†’ tap a row â†’ Edit Reading</td></tr>
-<tr><td>Delete a reading</td><td>History â†’ tap a row â†’ Delete Reading</td></tr>
-<tr><td>Bulk delete readings</td><td>History â†’ right-click (or long-press) a row â†’ select checkboxes â†’ Delete</td></tr>
-<tr><td>Filter readings by date</td><td>History â†’ date filter pills (Today, 1D, 2D, 3D, 7D, 14D, 30D, 60D, 90D, 180D, Custom)</td></tr>
-<tr><td>View trend charts</td><td>Trends â†’ choose a chart option (Blood Pressure, Pulse, Blood Glucose, Combined)</td></tr>
+<tr><td>Add a new reading</td><td>Home → "+ Record Measurement", or the orange <strong>+</strong> button in the centre of the bottom navigation</td></tr>
+<tr><td>Edit an existing reading</td><td>History → tap a row → Edit Reading</td></tr>
+<tr><td>Delete a reading</td><td>History → tap a row → Delete Reading</td></tr>
+<tr><td>Bulk delete readings</td><td>History → right-click (or long-press) a row → select checkboxes → Delete</td></tr>
+<tr><td>Filter readings by date</td><td>History → date filter pills (Today, 1D, 2D, 3D, 7D, 14D, 30D, 60D, 90D, 180D, Custom)</td></tr>
+<tr><td>View trend charts</td><td>Trends → choose a chart option (Blood Pressure, Pulse, Blood Glucose, Combined)</td></tr>
 
 <tr><td colspan="2" style="background:#EDF2F7;font-weight:700;">Account Access</td></tr>
-<tr><td>Log out of this device</td><td>Avatar menu (top-right) â†’ Logout</td></tr>
-<tr><td>Switch to a different account on this device</td><td>Login screen â†’ Switch Account</td></tr>
-<tr><td>Reset a forgotten password</td><td>Login screen â†’ Forgot Your Credentials? â†’ Reset Password</td></tr>
-<tr><td>Reset a forgotten PIN</td><td>Login screen â†’ Change PIN â†’ Reset PIN</td></tr>
-<tr><td>Recover your account using a backup code</td><td>Login screen â†’ Forgot Your Credentials? â†’ Use Backup Code Instead</td></tr>
+<tr><td>Log out of this device</td><td>Avatar menu (top-right) → Logout</td></tr>
+<tr><td>Switch to a different account on this device</td><td>Login screen → Switch Account</td></tr>
+<tr><td>Reset a forgotten password</td><td>Login screen → Forgot Your Credentials? → Reset Password</td></tr>
+<tr><td>Reset a forgotten PIN</td><td>Login screen → Change PIN → Reset PIN</td></tr>
+<tr><td>Recover your account using a backup code</td><td>Login screen → Forgot Your Credentials? → Use Backup Code Instead</td></tr>
 </tbody>
 </table>
 
@@ -1516,7 +1516,7 @@
 <!-- Google Drive Setup Modal -->
 <div class="modal-overlay" id="gdriveModal">
 <div class="modal-sheet">
-<button aria-label="Close" class="modal-close" id="closeGdriveModal">âœ•</button>
+<button aria-label="Close" class="modal-close" id="closeGdriveModal">✕</button>
 <div class="modal-handle"></div>
 <h3 class="modal-title">Connect Google Drive</h3>
 <p class="gdrive-info">Connect your Google Drive to enable automatic backups. Both your Drive and the Administrator's Drive will receive a copy.</p>

@@ -327,7 +327,11 @@ async function logoutUser({ notify = true } = {}) {
   if (notify && APP.user) await sendEmailTemplate('LOGOUT');
   await flushSync();
   stopSync();
-  await firebase.auth().signOut();
+  // With a PIN saved, logout only locks the app: the Firebase session stays on this
+  // device so the PIN can unlock it. Accounts without a PIN are signed out fully.
+  const lockUid = APP.user?.uid;
+  const keepSession = !!(lockUid && JSON.parse(localStorage.getItem(_pinKey(lockUid)) || 'null')?.pinHash);
+  if (!keepSession) await firebase.auth().signOut();
   failedExports.clear();
   APP.user = null;
   APP.isLoggedIn = false;

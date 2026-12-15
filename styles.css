@@ -2705,13 +2705,13 @@ select[multiple] option:checked {
 .bell-btn.is-on::after { content:""; position:absolute; margin:0 0 14px 14px; width:7px; height:7px; border-radius:50%; background:var(--accent, #2f7d6d); }
 .bell-btn { position:relative; }
 
-/* Header bell: brand orange, same 36px circle as the avatar. */
-.bell-btn { position:relative; width:36px; height:36px; margin-left:6px; padding:0; border-radius:50%; border:1.5px solid rgba(255,131,8,.45); background:#fff; color:var(--orange); display:inline-flex; align-items:center; justify-content:center; box-shadow:none; cursor:pointer; transition:background .2s, color .2s, border-color .2s; }
-.bell-btn svg { width:18px; height:18px; }
-.bell-btn:hover { background:rgba(255,131,8,.10); }
-.bell-btn:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
-.bell-btn.is-on { background:var(--orange); border-color:var(--orange); color:#fff; }
-.bell-btn.is-on::after { content:""; position:absolute; top:2px; right:2px; margin:0; width:8px; height:8px; border-radius:50%; background:#fff; border:2px solid var(--orange); box-sizing:content-box; }
+/* Header bell: plain icon, no box, dark orange, with two sound waves on each side. */
+.bell-btn { position:relative; width:auto; height:auto; margin:0 4px 0 6px; padding:2px; border:0; border-radius:0; background:none; color:#C2410C; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:none; }
+.bell-btn svg { display:block; width:30px; height:30px; }
+.bell-btn:hover { color:#9A3412; }
+.bell-btn:focus-visible { outline:2px solid #C2410C; outline-offset:2px; border-radius:6px; }
+.bell-btn.is-on { color:#C2410C; }
+.bell-btn.is-on::after { content:none; }
 
 /* Header verification badge sits on the same row as the bell and avatar. */
 #topVerificationBadge { display:inline-flex; align-items:center; justify-content:center; margin-left:8px; }

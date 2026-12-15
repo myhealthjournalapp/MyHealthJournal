@@ -321,6 +321,7 @@ async function hydrateUser(current, stored) {
   APP._sessionBackupCode = null;
   startSync();
   saveData();
+  if (typeof updateVerificationBadge === 'function') updateVerificationBadge();
 }
 
 async function logoutUser({ notify = true } = {}) {

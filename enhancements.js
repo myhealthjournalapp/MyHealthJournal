@@ -22,6 +22,8 @@
     if (byId('biometricLoginBtn')) byId('biometricLoginBtn').hidden = !record?.settings?.biometric;
   }
 
+  window.mhjSyncLoginOptions = syncLoginOptions;
+
   byId('openLoginSheet')?.addEventListener('click', () => {
     toggleSheet('pinSheet', false);
     toggleSheet('loginSheet', true);

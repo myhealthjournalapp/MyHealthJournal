@@ -846,20 +846,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (password !== $id('secNewPwConfirm').value || pin !== $id('secNewPinConfirm').value) {
       throw Error('Confirmation does not match.');
     }
+    if (pin && !/^\d{5}$/.test(pin)) throw Error('PIN must be exactly 5 digits.');
     const uid = APP.user.uid;
+    const email = APP.user.email.toLowerCase();
+
+    // Change the Firebase password first. Only cache it for PIN sign-in once Firebase accepted it,
+    // otherwise the cached password no longer matches the account and PIN sign-in always fails.
+    if (password) {
+      const current = firebase.auth().currentUser;
+      if (!current) throw Error('Sign in again to change your password.');
+      try { await current.updatePassword(password); }
+      catch (e) {
+        console.warn('Password update:', e);
+        throw Error(e.code === 'auth/requires-recent-login'
+          ? 'For security, sign out, sign in again, then change your password.'
+          : 'Password was not changed. Please try again.');
+      }
+    }
+
     const rec = JSON.parse(localStorage.getItem(_pinKey(uid)) || '{}');
     if (pin) rec.localPin = btoa(pin + ':' + uid);
-    if (password) rec.localCreds = { email: APP.user.email.toLowerCase(), pw: btoa(password) };
+    if (password) rec.localCreds = { email, pw: btoa(password) };
     localStorage.setItem(_pinKey(uid), JSON.stringify(rec));
-    _setEmailIndex(APP.user.email.toLowerCase(), uid);
-
-    if (password && firebase.auth().currentUser) {
-      try { await firebase.auth().currentUser.updatePassword(password); }
-      catch (e) { console.warn('Password update:', e); }
-    }
+    _setEmailIndex(email, uid);
 
     APP.settings.appLock = $id('appLockToggle').checked;
     saveData();
+    window.mhjSyncLoginOptions?.();
 
     if (password) sendEmailTemplate('PASSWORD_CHANGE_CONFIRMATION');
     if (pin) sendEmailTemplate('PIN_CHANGE_CONFIRMATION');

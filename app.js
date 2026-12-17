@@ -505,6 +505,13 @@ function updateAvatarDisplay() {
   const initials = (APP.user.name || 'User').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase() || 'U';
   avatarEl.innerHTML = avatarContentHTML(initials, 36);
   if (profileEl) profileEl.innerHTML = avatarContentHTML(initials, 64);
+  // A saved photo that fails to load falls back to initials instead of an empty circle.
+  document.querySelectorAll('.avatar img, .profile-avatar img').forEach(img => {
+    img.addEventListener('error', () => {
+      const holder = img.parentElement;
+      if (holder) holder.innerHTML = avatarContentHTML(initials, holder.id === 'profileAvatar' ? 64 : 36).replace(/<img[^>]*>/, '') || `<span class="avatar-initials">${escapeHtmlText(initials)}</span>`;
+    }, { once: true });
+  });
   const tick = document.getElementById('profileVerifiedTick');
   if (tick) {
     tick.hidden = !APP.user.emailVerified;

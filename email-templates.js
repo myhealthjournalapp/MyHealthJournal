@@ -795,6 +795,7 @@ async function sendEmailTemplate(templateName, userData = null, extraData = {}) 
     return sent;
   } catch (e) {
     console.error(`sendEmailTemplate(${templateName}):`, e);
+    if (typeof mhjAddNotification === 'function') mhjAddNotification('Email could not be sent', templateName);
     return false;
   }
 }

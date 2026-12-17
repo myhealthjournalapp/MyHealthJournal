@@ -993,6 +993,20 @@ async function handleEvent(env, payload, auth) {
     subject: finalSubject,
     html: finalHtml
   });
+  // Also send a phone notification (shows in the notification bar and on the lock screen).
+  try {
+    const uid = auth?.uid || (await findUserByEmail(finalTo))?.uid;
+    if (uid) {
+      await handleSendPush(env, {
+        uid,
+        subject: result.success ? finalSubject : 'Email could not be sent',
+        body: result.success ? `Sent to ${finalTo}` : (templateName || 'Please open the app to check.'),
+        template: templateName || ''
+      });
+    }
+  } catch (e) {
+    console.error('Push after email failed:', e);
+  }
   return { success: result.success, gmail: result.gmail, emailjs: result.emailjs, errors: result.errors };
 }
 

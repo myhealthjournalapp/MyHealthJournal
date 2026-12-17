@@ -257,10 +257,18 @@ function mhjInitPush() {
   if (mhjPushAvailable()) {
     try {
       // Messages that arrive while the app is open are shown as a toast and added to the list.
-      firebase.messaging().onMessage(payload => {
+      firebase.messaging().onMessage(async payload => {
         const title = payload.notification?.title || 'New notification';
+        const body = payload.notification?.body || '';
         showToast(title);
-        mhjAddNotification(title, payload.notification?.body || '');
+        mhjAddNotification(title, body);
+        // Browsers hide the system notification while the app is open, so show it here too.
+        try {
+          if (Notification.permission === 'granted' && navigator.serviceWorker) {
+            const reg = await navigator.serviceWorker.ready;
+            await reg.showNotification(title, { body, icon: 'app-logo.png', badge: 'app-logo.png', tag: 'mhj-' + Date.now() });
+          }
+        } catch (e) { console.warn('Show notification:', e); }
       });
     } catch (e) { console.warn('Push listener:', e); }
   }

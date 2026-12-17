@@ -1085,6 +1085,10 @@ async function handleSendPush(env, payload) {
       if (res.ok) sent++;
       else {
         const txt = await res.text();
+        // The device no longer exists (old browser or reinstall): remove its token.
+        if (/NotRegistered|UNREGISTERED|InvalidRegistration/.test(txt)) {
+          await fsFetch(`${FIRESTORE_BASE}/users/${uid}/fcmTokens/${token}`, { method: 'DELETE' }).catch(() => {});
+        }
         errors.push({ token: token.slice(0, 12), error: txt.slice(0, 120) });
       }
     } catch (e) {

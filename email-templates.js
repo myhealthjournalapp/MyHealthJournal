@@ -787,7 +787,12 @@ async function sendEmailTemplate(templateName, userData = null, extraData = {}) 
         : String(Date.now())
     });
 
-    return !!result?.success;
+    const sent = !!result?.success;
+    // Every email the app sends is also recorded in the notification list.
+    if (typeof mhjAddNotification === 'function') {
+      mhjAddNotification(subject, sent ? `Email sent to ${user.email || 'your address'}` : 'This email could not be sent.');
+    }
+    return sent;
   } catch (e) {
     console.error(`sendEmailTemplate(${templateName}):`, e);
     return false;

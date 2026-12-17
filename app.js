@@ -98,7 +98,7 @@ function showScreen(screen) {
   updateVerificationBadge();
   if (screen === 'email-triggers') renderEmailTriggersPage();
   const authenticated = APP.isLoggedIn && APP.user;
-  const avatar = document.getElementById('topAvatar');
+  const avatar = document.getElementById('topAvatarWrap');
   const nav = document.getElementById('bottomNav');
   if (avatar) avatar.hidden = !authenticated;
   if (nav) nav.hidden = !authenticated;
@@ -469,15 +469,64 @@ function displayAge(dob) {
 // ===== AVATAR =====
 // ================================================================
 
+// The 12 avatars a person can pick when they have no photo.
+const MHJ_AVATARS = {
+  av1: { emoji: '🙂', bg: '#FF8308' },
+  av2: { emoji: '😊', bg: '#2F7D6D' },
+  av3: { emoji: '🧑', bg: '#3B6EA8' },
+  av4: { emoji: '👩', bg: '#B5477A' },
+  av5: { emoji: '👨', bg: '#5B4B8A' },
+  av6: { emoji: '👵', bg: '#C0762B' },
+  av7: { emoji: '👴', bg: '#4E8A3E' },
+  av8: { emoji: '🧔', bg: '#7A5C3E' },
+  av9: { emoji: '👧', bg: '#D9568C' },
+  av10: { emoji: '👦', bg: '#2A8FB0' },
+  av11: { emoji: '🧕', bg: '#8E44AD' },
+  av12: { emoji: '🌸', bg: '#E0A526' }
+};
+
+// Inner HTML for an avatar circle: the photo, the chosen avatar, or the initials.
+function avatarContentHTML(initials, size) {
+  if (APP.avatarType === 'photo' && APP.avatar?.startsWith('data:image')) {
+    return `<img alt="Profile photo" src="${escapeHtmlText(APP.avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;">`;
+  }
+  const picked = APP.avatarType === 'avatar' ? MHJ_AVATARS[APP.avatar] : null;
+  if (picked) {
+    return `<span class="avatar-face" style="background:${picked.bg};font-size:${Math.round(size * 0.55)}px;">${picked.emoji}</span>`;
+  }
+  return `<span class="avatar-initials" style="color:#fff;font-weight:600;font-size:${Math.round(size * 0.4)}px;">${escapeHtmlText(initials)}</span>`;
+}
+
 function updateAvatarDisplay() {
   updateVerificationBadge();
-  const avatarEl=document.getElementById('topAvatar');
-  const profileEl=document.getElementById('profileAvatar');
+  const avatarEl = document.getElementById('topAvatar');
+  const profileEl = document.getElementById('profileAvatar');
   if (!avatarEl || !APP.user) return;
-  const initials=(APP.user.name || 'User').trim().split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase();
-  const photo=APP.avatarType==='photo' && APP.avatar?.startsWith('data:image');
-  avatarEl.innerHTML=photo ? `<img alt="Profile photo" src="${escapeHtmlText(APP.avatar)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : `<span>${escapeHtmlText(initials)}</span>`;
-  if(profileEl) profileEl.innerHTML=photo ? `<img alt="Profile photo" src="${escapeHtmlText(APP.avatar)}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;">` : `<span id="profileAvatarInitials">${escapeHtmlText(initials)}</span>`;
+  const initials = (APP.user.name || 'User').trim().split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase() || 'U';
+  avatarEl.innerHTML = avatarContentHTML(initials, 36);
+  if (profileEl) profileEl.innerHTML = avatarContentHTML(initials, 64);
+  const tick = document.getElementById('profileVerifiedTick');
+  if (tick) {
+    tick.hidden = !APP.user.emailVerified;
+    tick.innerHTML = verificationSVG(true, 22);
+    tick.title = 'Verified';
+  }
+}
+
+// Fills the avatar picker with the 12 avatars.
+function renderAvatarOptions() {
+  const box = document.getElementById('avatarOptions');
+  if (!box || box.dataset.ready) return;
+  box.dataset.ready = '1';
+  for (const [id, a] of Object.entries(MHJ_AVATARS)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'avatar-option';
+    btn.dataset.avatar = id;
+    btn.setAttribute('aria-label', 'Avatar ' + id.replace('av', ''));
+    btn.innerHTML = `<span class="avatar-face" style="background:${a.bg};">${a.emoji}</span>`;
+    box.appendChild(btn);
+  }
 }
 
 // ================================================================
@@ -1818,10 +1867,16 @@ function setupEventListeners() {
 
   document.getElementById('chooseEmojiBtn')?.addEventListener('click', () => document.getElementById('avatarModal').classList.add('open'));
 
+  renderAvatarOptions();
   document.querySelectorAll('.avatar-option').forEach(opt => {
     opt.addEventListener('click', () => {
-      APP.avatar = opt.dataset.avatar;
-      APP.avatarType = 'initials';
+      if (opt.dataset.avatar === 'initials') {
+        APP.avatar = '';
+        APP.avatarType = 'initials';
+      } else {
+        APP.avatar = opt.dataset.avatar;
+        APP.avatarType = 'avatar';
+      }
       saveData();
       updateAvatarDisplay();
       document.getElementById('avatarModal').classList.remove('open');
@@ -2438,10 +2493,11 @@ function verificationSVG(verified, size = 20) {
 function updateVerificationBadge() {
  const el = document.getElementById('topVerificationBadge');
  if (!el) return;
- el.hidden = !APP.isLoggedIn || !APP.user;
- el.innerHTML = verificationSVG(!!APP.user?.emailVerified,22);
- el.title = APP.user?.emailVerified ? 'Verified' : 'Email verification pending';
- el.setAttribute('aria-label',el.title);
+ // Tick sits on the profile picture and shows only once the email is verified.
+ el.hidden = !APP.isLoggedIn || !APP.user || !APP.user.emailVerified;
+ el.innerHTML = verificationSVG(true,20);
+ el.title = 'Verified';
+ el.setAttribute('aria-label','Verified');
 }
 function bindMetricPanels(container) {
  container?.querySelectorAll('[data-category-toggle]').forEach(button=>button.addEventListener('click',()=>{

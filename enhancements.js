@@ -224,10 +224,10 @@ avatarMenu?.addEventListener('click', e => {
       const response = await fetch('manifest.json');
       if (!response.ok) throw new Error('Manifest not found');
       const manifest = await response.json();
-      return manifest.version ? 'v' + manifest.version : 'v1.0.1.0';
+      return manifest.version ? 'v' + manifest.version : 'v1.0.0';
     } catch (error) {
       console.warn('Could not fetch manifest, using fallback version:', error);
-      return 'v1.0.1.0';
+      return 'v1.0.0';
     }
   }
 
@@ -1082,8 +1082,19 @@ const totalWidth =
       const yearEl = byId('aboutYear');
       if (yearEl) yearEl.textContent = new Date().getFullYear();
       const versionEl = byId('aboutVersion');
-      if (versionEl) versionEl.textContent = await fetchAppVersion();
+      const version = await fetchAppVersion();
+      if (versionEl) versionEl.textContent = version;
+      const splashVersion = byId('splashVersion');
+      if (splashVersion) splashVersion.textContent = version;
     }, 500);
+
+    // Clicking anywhere outside the profile menu closes it.
+    document.addEventListener('click', e => {
+      const menu = byId('avatarMenu');
+      if (menu && !menu.hidden && !e.target.closest('#topAvatarWrap')) menu.hidden = true;
+      const section = document.querySelector('.profile-avatar-section.actions-open');
+      if (section && !e.target.closest('.profile-avatar-section')) section.classList.remove('actions-open');
+    });
   });
 
   syncChartLayout();

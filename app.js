@@ -150,8 +150,8 @@ function ask({ title, text = '', html = '', confirm = 'OK', cancel = 'Cancel', d
     const d = document.createElement('dialog');
     d.className = 'sheet';
     d.setAttribute('aria-labelledby', 'sheetTitle');
-    d.innerHTML = `<form novalidate><div><h2 id="sheetTitle">${esc(title)}</h2>${text ? `<p class="lead">${esc(text)}</p>` : ''}</div>${html}<p class="error" id="sheetError" role="alert"></p>
-      <div class="actions${cancel ? '' : ' single'}">${cancel ? `<button type="button" class="btn secondary" data-cancel>${esc(cancel)}</button>` : ''}${confirm ? `<button class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button>` : ''}</div></form>`;
+    d.innerHTML = `<form novalidate><button type="button" class="icon-btn sheet-x" data-cancel aria-label="Close">${icon('close')}</button><div class="sheet-head"><h2 id="sheetTitle">${esc(title)}</h2>${text ? `<p class="lead">${esc(text)}</p>` : ''}</div>${html}<p class="error" id="sheetError" role="alert"></p>
+      <div class="actions${cancel && confirm ? '' : ' single'}"${cancel || confirm ? '' : ' hidden'}>${cancel ? `<button type="button" class="btn secondary" data-cancel>${esc(cancel)}</button>` : ''}${confirm ? `<button class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button>` : ''}</div></form>`;
     document.body.append(d);
     let result = null;
     const end = () => { if (d.open) d.close(); d.remove(); resolve(result); };
@@ -167,7 +167,7 @@ function ask({ title, text = '', html = '', confirm = 'OK', cancel = 'Cancel', d
       const b = d.getBoundingClientRect();
       if (e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.finish(null);
     });
-    d.querySelector('[data-cancel]')?.addEventListener('click', () => d.finish(null));
+    for (const b of $$('[data-cancel]', d)) b.addEventListener('click', () => d.finish(null));
     d.querySelector('form').addEventListener('submit', e => {
       e.preventDefault();
       $id('sheetError').textContent = '';
@@ -178,6 +178,7 @@ function ask({ title, text = '', html = '', confirm = 'OK', cancel = 'Cancel', d
       }, 'sheet');
     });
     d.showModal();
+    d.querySelector('input:not([type=checkbox]):not([hidden]), select')?.focus();
     setup?.(d);
   });
 }
@@ -237,6 +238,10 @@ function showPage(name, param = null, back = false) {
   if (before !== name || !back) scrollTo(0, 0);
   renderers[name]?.(param);
   for (const s of $$('.segmented', page)) moveThumb(s);
+  for (const box of $$('.chip-scroll', page)) {
+    const on = box.querySelector('[aria-pressed=true]');
+    if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }
   if (before && before !== name) $id('main').focus({ preventScroll: true });
 }
 
@@ -461,7 +466,7 @@ const REG_CHECKS = {
   3: () => {
     const pin = val('regPin'), rec = val('regRecoveryEmail').toLowerCase();
     return [['regPin', pinError(pin)], ['regPinConfirm', pin && pin !== val('regPinConfirm') ? 'The two PINs are not the same.' : ''],
-      ['regRecoveryEmail', emailError(rec, true) || (rec && rec === val('regEmail').toLowerCase() ? 'Please use a different email than your main one.' : '')]];
+      ['regRecoveryEmail', emailError(rec, true) || (rec && rec === val('regEmail').toLowerCase() ? 'Please use a different email than your primary email.' : '')]];
   }
 };
 
@@ -583,6 +588,7 @@ renderers.home = () => {
   const hour = new Date().getHours();
   $id('homeGreeting').textContent = hour >= 4 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening';
   $id('homeName').textContent = APP.user.name || '';
+  $id('homeDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const parts = [];
   if (!hasPin(APP.user.uid) && !localStorage.getItem('mhj:noPinHint:' + APP.user.uid)) {
     parts.push(`<div class="notice"><p>Set a PIN to open the app faster on this phone.</p><button type="button" class="btn quiet compact" data-act="set-pin">Set PIN</button><button type="button" class="icon-btn" data-act="hide-pin-hint" aria-label="Hide this">${icon('close')}</button></div>`);
@@ -592,28 +598,52 @@ renderers.home = () => {
     return;
   }
   const bp = latest(hasBP), pulse = latest(hasPulse), glucose = latest(hasGlucose);
-  if (bp) {
-    const s = bpOf(bp), recent = Date.now() - new Date(bp.timestamp) < 86400000;
-    parts.push(`<section class="card big-reading warm"><header><span>Latest blood pressure</span>${pill(s)}</header><p class="big"><span>${bp.sys}/${bp.dia}</span><small>mmHg</small></p><small>Systolic/diastolic · ${fmtWhen(bp.timestamp)}</small>${recent ? adviceBox(s) : ''}<svg class="ecg" viewBox="0 0 360 32" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 18h70l8-6 8 6h16l7-14 10 26 8-18 5 6h88l8-6 8 6h16l7-14 10 26 8-18 5 6h78"/></svg></section>`);
-  } else {
-    parts.push(`<section class="card big-reading"><header><span>Blood pressure</span></header><p>No blood pressure yet.</p><button type="button" class="btn secondary" data-record="bp">Record blood pressure</button></section>`);
-  }
-  const week = getReadingsInRange(isoDay(daysAgo(6))).filter(hasBP);
-  const avg = week.length ? { sys: metricSummary(week.map(r => r.sys)).average, dia: metricSummary(week.map(r => r.dia)).average } : null;
-  const tile = (title, metric, value, status) => `<button type="button" class="tile${metric === 'glucose' ? ' wide' : ''}" data-trend="${metric}"><i class="tile-icon kind-${metric}">${icon({ bp: 'gauge', pulse: 'heart', glucose: 'drop' }[metric])}</i><span>${title}</span><b>${value ?? '–'}</b>${status ? pill(status) : '<span>No reading</span>'}</button>`;
-  parts.push(`<div class="tiles">${tile('Pulse, BPM', 'pulse', pulse?.pulse, pulse && pulseOf(pulse))}${tile('7-day average', 'bp', avg && `${avg.sys}/${avg.dia}`, avg && MHJHealth.bpStatus(avg.sys, avg.dia))}${tile(glucose ? `${GLUCOSE_LABELS[glucose.glucoseCategory]}, ${glucose.glucoseUnit || 'mg/dL'}` : 'Blood glucose', 'glucose', glucose?.glucoseValue, glucose && glucoseOf(glucose))}</div>`);
+  const recent = r => Date.now() - new Date(r.timestamp) < 86400000;
+  const today = APP.readings.filter(r => dayKey(r.timestamp) === dayKey(new Date())).sort(byNewest);
+  // Blood pressure and blood glucose have the same card. Pulse has a smaller one.
+  const main = (metric, title, r, value, unit, about, status, line) => r
+    ? `<section class="card big-reading hero-card hero-${metric}"><header><span class="row-icon kind-${metric}">${icon({ bp: 'gauge', glucose: 'drop' }[metric])}</span><h2>${title}</h2><button type="button" class="icon-btn" data-trend="${metric}" aria-label="See ${title.toLowerCase()} trends">${icon('next')}</button></header>
+      <p class="big"><span>${esc(value)}</span><small>${esc(unit)}</small></p>${pill(status)}<small>${esc(about)} · ${fmtWhen(r.timestamp)}</small>${recent(r) ? adviceBox(status) : ''}<svg class="ecg" viewBox="0 0 360 32" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${line}"/></svg></section>`
+    : `<section class="card big-reading"><header><span class="row-icon kind-${metric}">${icon({ bp: 'gauge', glucose: 'drop' }[metric])}</span><h2>${title}</h2></header><p>No ${title.toLowerCase()} reading yet.</p><button type="button" class="btn secondary" data-record="${metric}">Record ${title.toLowerCase()}</button></section>`;
+  parts.push(main('bp', 'Blood pressure', bp, bp && `${bp.sys}/${bp.dia}`, 'mmHg', 'Systolic/Diastolic', bp && bpOf(bp), 'M0 18h70l8-6 8 6h16l7-14 10 26 8-18 5 6h88l8-6 8 6h16l7-14 10 26 8-18 5 6h78'));
+  parts.push(main('glucose', 'Blood glucose', glucose, glucose?.glucoseValue, glucose?.glucoseUnit || 'mg/dL', GLUCOSE_LABELS[glucose?.glucoseCategory], glucose && glucoseOf(glucose), 'M0 22c30 0 34-14 60-14s32 14 60 14 34-16 62-16 32 16 60 16 32-12 58-12 30 12 60 12'));
+  parts.push(`<button type="button" class="card pulse-row" data-${pulse ? 'trend' : 'record'}="pulse"><span class="row-icon kind-pulse">${icon('heart')}</span><span class="row-text"><b>Pulse</b><small>${pulse ? fmtWhen(pulse.timestamp) : 'No reading yet'}</small></span>${pulse ? `<span class="value"><b>${pulse.pulse} <small>BPM</small></b>${pill(pulseOf(pulse))}</span>` : '<b>Record</b>'}</button>`);
+  parts.push('<button type="button" class="btn primary" data-go="record">' + icon('plus') + 'Record measurement</button>');
 
-  const recorded = new Set(APP.readings.map(r => dayKey(r.timestamp)));
-  const days = [6, 5, 4, 3, 2, 1, 0].map(daysAgo), done = days.filter(d => recorded.has(dayKey(d))).length;
-  parts.push(`<section class="card week"><div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/>${done ? `<circle cx="32" cy="32" r="28" pathLength="1" style="--v:${done / 7}"/>` : ''}</svg><b>${done}/7</b></div>
-    <div><h3>${done} of 7 days recorded</h3><div class="days" aria-hidden="true">${days.map((d, i) => `<span style="--d:${i}" class="${recorded.has(dayKey(d)) ? 'done' : ''}"><i>${recorded.has(dayKey(d)) ? icon('check') : ''}</i>${d.toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>`).join('')}</div></div></section>`);
-  if (week.length > 1) parts.push(`<section class="card chart-card"><div class="section-head"><h2>Blood pressure, 7 days</h2><button type="button" class="link" data-trend="bp">See trends</button></div><div data-chart="home"></div></section>`);
+  /* Today: how many, average, highest and lowest */
+  const line = (name, metric, rows, show) => `<tr><th scope="row"><i class="dot-key kind-${metric}"></i>${name}</th><td><b>${rows.length}</b></td>${rows.length ? show.map(v => `<td>${v}</td>`).join('') : '<td>–</td><td>–</td><td>–</td>'}</tr>`;
+  const bpToday = today.filter(hasBP), sys = metricSummary(bpToday.map(r => r.sys)), dia = metricSummary(bpToday.map(r => r.dia)), top = [...bpToday].sort((a, b) => a.sys - b.sys || a.dia - b.dia), pair = r => r && `${r.sys}/${r.dia}`;
+  const pulseToday = metricSummary(today.filter(hasPulse).map(r => r.pulse)), unit = glucose?.glucoseUnit || 'mg/dL';
+  const sugar = v => (unit === 'mmol/L' ? (v / 18).toFixed(1) : Math.round(v));
+  const glucoseLines = GLUCOSE_CATEGORIES.map(c => [c, today.filter(r => hasGlucose(r) && r.glucoseCategory === c)]).filter(([, rows]) => rows.length)
+    .map(([c, rows]) => { const mg = rows.map(glucoseMg); return line(GLUCOSE_LABELS[c], 'glucose', rows, [mg.reduce((a, b) => a + b, 0) / mg.length, Math.max(...mg), Math.min(...mg)].map(sugar)); });
+  const hourNow = new Date().getHours(), start = { Morning: 6, Afternoon: 12, Evening: 17 };
+  const windows = [['Morning', 'sunrise'], ['Afternoon', 'sun'], ['Evening', 'moon']].map(([name, sign]) => {
+    const n = today.filter(r => partOfDay(new Date(r.timestamp)) === name).length;
+    return `<li class="${n ? 'done' : ''}">${icon(sign)}<span><b>${name}</b><small>${n ? `${n} recorded` : hourNow < start[name] ? 'Later' : 'Pending'}</small></span></li>`;
+  }).join('');
+  parts.push(`<section class="card today"><h2>Today</h2><ul class="windows">${windows}</ul><table class="num-table"><thead><tr><th></th><th>Count</th><th>Average</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>${line('BP', 'bp', bpToday, [`${sys.average}/${dia.average}`, pair(top.at(-1)), pair(top[0])])}${glucoseLines.join('') || line('Glucose', 'glucose', [])}${line('Pulse', 'pulse', today.filter(hasPulse), [pulseToday.average, pulseToday.highest, pulseToday.lowest])}</tbody></table>${glucoseLines.length ? `<p class="hint">Glucose in ${esc(unit)}, each category on its own line.</p>` : ''}</section>`);
+  if (today.length) parts.push(`<section class="day"><h2>Today's readings</h2><div class="card">${today.map(r => readingRow(r, true)).join('')}</div></section>`);
+
+  /* The last 7 days: recordings per day for each metric */
+  const days = [6, 5, 4, 3, 2, 1, 0].map(daysAgo), week = getReadingsInRange(isoDay(daysAgo(6)));
+  const done = new Set(week.map(r => dayKey(r.timestamp))).size;
+  const perDay = (name, metric, test) => {
+    const counts = days.map(d => week.filter(r => test(r) && dayKey(r.timestamp) === dayKey(d)).length);
+    return `<tr><th scope="row">${name}</th>${counts.map((n, i) => `<td><i class="${n ? 'kind-' + metric : ''}" style="--d:${i}">${n || '·'}</i></td>`).join('')}<td class="sum">${counts.reduce((a, b) => a + b, 0)}</td></tr>`;
+  };
+  parts.push(`<section class="card week"><h2>Recordings per day</h2><p class="hint">${done} of the last 7 days have a recording.</p><table><thead><tr><th></th>${days.map((d, i) => `<th${i === 6 ? ' class="now"' : ''}>${d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}<small>${d.getDate()}</small></th>`).join('')}<th>Total</th></tr></thead><tbody>${perDay('BP', 'bp', hasBP)}${perDay('Glucose', 'glucose', hasGlucose)}${perDay('Pulse', 'pulse', hasPulse)}</tbody></table></section>`);
+
+  const charts = [['bp', 'Blood pressure', week.filter(hasBP), rows => bpChart(rows)], ['glucose', 'Blood glucose', week.filter(hasGlucose), rows => allGlucoseChart(rows, unit)]].filter(([, , rows]) => rows.length > 1);
+  for (const [metric, title, rows, make] of charts) {
+    const names = metric === 'glucose' ? make(rows).series.map(s => `<span><i style="--c:${s.color}"></i>${s.name}</span>`).join('') : '';
+    parts.push(`<section class="card chart-card"><div class="section-head"><h2>${title}, 7 days</h2><button type="button" class="link" data-trend="${metric}">See trends</button></div>${names ? `<div class="legend">${names}</div>` : ''}<div data-chart="${metric}"></div></section>`);
+  }
   const body = $id('homeBody');
   body.innerHTML = parts.join('');
   body.classList.add('stagger');
   [...body.children].forEach((c, i) => c.style.setProperty('--i', i));
-  const box = body.querySelector('[data-chart]');
-  if (box) drawChart(box, bpChart(week), { height: 180 });
+  for (const [metric, , rows, make] of charts) drawChart(body.querySelector(`[data-chart=${metric}]`), make(rows), { height: 180 });
 };
 
 /* ================================================================== */
@@ -722,6 +752,7 @@ function setupRange(prefix, onChange) {
     const before = rangeOf(prefix);
     setPressed(prefix + 'Range', [value]);
     $id(prefix + 'Custom').hidden = value !== 'custom';
+    e.target.closest('button').scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     if (value === 'custom' && !val(prefix + 'From')) { $id(prefix + 'From').value = before.from; $id(prefix + 'To').value = before.to; }
     onChange();
   });
@@ -735,26 +766,19 @@ function setupRange(prefix, onChange) {
 let historyShown = 30, selecting = false;
 const selected = new Set();
 
-function readingRow(r) {
-  const more = [];
-  let main;
-  if (hasBP(r)) {
-    main = `<b>${r.sys}/${r.dia} <small>mmHg</small></b>${pill(bpOf(r))}`;
-    if (hasPulse(r)) more.push(`Pulse ${r.pulse}`);
-    if (hasGlucose(r)) more.push(`Glucose ${glucoseText(r)}, ${glucoseOf(r).label}`);
-  } else if (hasGlucose(r)) {
-    main = `<b>${esc(r.glucoseValue)} <small>${esc(r.glucoseUnit || 'mg/dL')}</small></b>${pill(glucoseOf(r))}`;
-    more.push(GLUCOSE_LABELS[r.glucoseCategory]);
-    if (hasPulse(r)) more.push(`Pulse ${r.pulse}`);
-  } else main = `<b>${esc(r.pulse ?? '–')} <small>BPM</small></b>${hasPulse(r) ? pill(pulseOf(r)) : ''}`;
-  const id = readingKey(r), kind = hasBP(r) ? 'gauge' : hasGlucose(r) ? 'drop' : 'pulse';
-  return `<button type="button" class="reading" data-id="${esc(id)}"${selecting ? ` aria-pressed="${selected.has(id)}"` : ''}>${selecting ? `<span class="check">${icon('check')}</span>` : `<span class="row-icon kind-${{ gauge: 'bp', drop: 'glucose', pulse: 'pulse' }[kind]}">${icon(kind === 'pulse' ? 'heart' : kind)}</span>`}<span><span class="line">${main}</span><small>${esc([fmtTime(r.timestamp), ...more].join(' · '))}</small></span>${selecting ? '<span></span>' : icon('next')}</button>`;
+function readingRow(r, plain) {
+  const choose = selecting && !plain, id = readingKey(r), lines = [], more = [fmtTime(r.timestamp)];
+  const row = (kind, value, unit, status) => lines.push(`<span class="line"><i class="mini kind-${kind}">${icon({ bp: 'gauge', glucose: 'drop', pulse: 'heart' }[kind])}</i><b>${esc(value)} <small>${esc(unit)}</small></b>${status ? pill(status) : ''}</span>`);
+  if (hasBP(r)) row('bp', `${r.sys}/${r.dia}`, 'mmHg', bpOf(r));
+  if (hasGlucose(r)) row('glucose', r.glucoseValue, r.glucoseUnit || 'mg/dL', glucoseOf(r)), more.push(GLUCOSE_LABELS[r.glucoseCategory]);
+  if (hasPulse(r)) lines.length ? more.push(`Pulse ${r.pulse} BPM, ${pulseOf(r).label}`) : row('pulse', r.pulse, 'BPM', pulseOf(r));
+  return `<button type="button" class="reading" data-id="${esc(id)}"${choose ? ` aria-pressed="${selected.has(id)}"` : ''}>${choose ? `<span class="check">${icon('check')}</span>` : ''}<span>${lines.join('')}<small>${esc(more.join(' · '))}</small></span>${choose ? '<span></span>' : icon('next')}</button>`;
 }
 
 renderers.history = () => {
   const { from, to } = rangeOf('history');
   const rows = getReadingsInRange(from, to).sort(byNewest), list = $id('historyList');
-  $id('historyCount').textContent = plural(rows.length, 'reading');
+  $id('historyCount').textContent = `${plural(rows.length, 'reading')} · BP ${rows.filter(hasBP).length} · Glucose ${rows.filter(hasGlucose).length} · Pulse ${rows.filter(hasPulse).length}`;
   $id('historySelect').hidden = !rows.length;
   $id('historySelect').textContent = selecting ? 'Done' : 'Select';
   if (!rows.length) {
@@ -765,7 +789,7 @@ renderers.history = () => {
     const days = new Map();
     for (const r of rows.slice(0, historyShown)) { const k = dayKey(r.timestamp); days.set(k, [...(days.get(k) || []), r]); }
     list.className = 'stagger';
-    list.innerHTML = [...days.values()].map((day, i) => `<section class="day" style="--i:${i}"><h2>${fmtDay(day[0].timestamp)}</h2><div class="card">${day.map(readingRow).join('')}</div></section>`).join('');
+    list.innerHTML = [...days.values()].map((day, i) => `<section class="day" style="--i:${i}"><h2>${fmtDay(day[0].timestamp)}</h2><div class="card">${day.map(r => readingRow(r)).join('')}</div></section>`).join('');
   }
   $id('historyMore').hidden = rows.length <= historyShown;
   drawBulk();
@@ -797,6 +821,7 @@ function deleteReadings(rows) {
 
 function setupHistory() {
   setupRange('history', () => { historyShown = 30; stopSelecting(); renderers.history(); });
+  $id('homeBody').addEventListener('click', e => { const row = e.target.closest('.reading'); if (row) go('detail', row.dataset.id); });
   $id('historyMore').addEventListener('click', () => { historyShown += 30; renderers.history(); });
   $id('historySelect').addEventListener('click', () => { selecting ? stopSelecting() : (selecting = true); renderers.history(); });
   $id('historyList').addEventListener('click', e => {
@@ -844,19 +869,23 @@ renderers.detail = id => {
 
 let trendTiming = 'all';
 
-function chartCard({ title, rows, chart, statusOf, stats, columns, cells, days, band }) {
+/* How often you measure, compared with the expected number per day. */
+const EXPECTED = { bp: 3, pulse: 3, fasting: 1, pre_meal: 3, post_meal: 3, bedtime: 1, random: 1 };
+const scoreOf = (n, days, what) => Math.min(100, Math.round(n / (days * EXPECTED[what]) * 100));
+
+function chartCard({ title, what, rows, chart, statusOf, stats, columns, cells, days, band }) {
   const counts = new Map();
   for (const r of rows) { const s = statusOf(r); counts.set(s.key, { s, n: (counts.get(s.key)?.n || 0) + 1 }); }
   const barColor = { good: '#15803D', watch: '#CA8A04', raised: '#EA580C', high: '#B91C1C', severe: '#7F1D1D', low: '#2563EB', none: '#7B8798' };
   const order = ['good', 'low', 'watch', 'raised', 'high', 'severe', 'none'];
   const bars = [...counts.values()].sort((a, b) => order.indexOf(a.s.tone) - order.indexOf(b.s.tone));
-  const recorded = new Set(rows.map(r => dayKey(r.timestamp))).size;
+  const recorded = new Set(rows.map(r => dayKey(r.timestamp))).size, score = what && scoreOf(rows.length, days, what);
+  stats = [...stats, ['Readings', rows.length], ['Days recorded', `${recorded} of ${days}`], ...(what ? [['Measurement Score', `${score}%`]] : [])];
   const card = document.createElement('section');
   card.className = 'card chart-card';
   card.innerHTML = `<h2>${esc(title)}</h2><div class="legend">${chart.series.length > 1 ? chart.series.map(s => `<span><i style="--c:${s.color}"></i>${s.name}</span>`).join('') : ''}${band ? `<span><i class="area${chart.low ? ' low' : ''}"></i>${band}</span>` : ''}</div><div data-chart></div>
     ${stats.length ? '<dl class="stats">' : '<dl hidden>'}${stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <div class="bars">${bars.map(({ s, n }) => `<div><span>${esc(s.label)}</span><b>${n} of ${rows.length}</b><i style="--w:${n / rows.length * 100}%;--c:${barColor[s.tone]}"></i></div>`).join('')}</div>
-    <p class="hint">${recorded} of ${plural(days, 'day')} recorded</p>
     <details><summary>Show the numbers${icon('down')}</summary><table><thead><tr><th>Date</th>${columns.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${[...rows].sort(byNewest).slice(0, 100).map(r => `<tr><td>${new Date(r.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${fmtTime(r.timestamp)}</td>${cells(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length > 100 ? '<p class="hint">The newest 100 are shown. Export a CSV file for all.</p>' : ''}</details>`;
   $id('trendBody').append(card);
   drawChart(card.querySelector('[data-chart]'), chart);
@@ -871,11 +900,7 @@ renderers.trends = param => {
   const wants = m => metric === m || metric === 'all';
   if (wants('bp') && show.bp.length) {
     const s = metricSummary(show.bp.map(r => r.sys)), d = metricSummary(show.bp.map(r => r.dia)), byTop = [...show.bp].sort((a, b) => a.sys - b.sys || a.dia - b.dia);
-    chartCard({ title: 'Blood pressure, mmHg', rows: show.bp, chart: bpChart(show.bp), statusOf: bpOf, days, band: 'Normal', stats: [['Average', `${s.average}/${d.average}`], ['Highest', `${byTop.at(-1).sys}/${byTop.at(-1).dia}`], ['Lowest', `${byTop[0].sys}/${byTop[0].dia}`]], columns: ['mmHg', 'Range'], cells: r => [`${r.sys}/${r.dia}`, bpOf(r).label] });
-  }
-  if (wants('pulse') && show.pulse.length) {
-    const p = metricSummary(show.pulse.map(r => r.pulse));
-    chartCard({ title: 'Pulse, beats per minute', rows: show.pulse, chart: pulseChart(show.pulse), statusOf: pulseOf, days, band: 'Normal', stats: [['Average', p.average], ['Highest', p.highest], ['Lowest', p.lowest]], columns: ['BPM', 'Range'], cells: r => [r.pulse, pulseOf(r).label] });
+    chartCard({ what: 'bp', title: 'Blood pressure, mmHg', rows: show.bp, chart: bpChart(show.bp), statusOf: bpOf, days, band: 'Normal', stats: [['Average', `${s.average}/${d.average}`], ['Highest', `${byTop.at(-1).sys}/${byTop.at(-1).dia}`], ['Lowest', `${byTop[0].sys}/${byTop[0].dia}`]], columns: ['mmHg', 'Range'], cells: r => [`${r.sys}/${r.dia}`, bpOf(r).label] });
   }
   const timingBox = $id('trendTiming');
   timingBox.hidden = !(wants('glucose') && show.glucose.length);
@@ -891,17 +916,21 @@ renderers.trends = param => {
     for (const c of trendTiming === 'all' ? GLUCOSE_CATEGORIES : [trendTiming]) {
       const list = byTiming.get(c);
       if (!list.length) {
-        if (trendTiming === c) body.insertAdjacentHTML('beforeend', `<div class="card">${emptyState('drop', `No ${GLUCOSE_LABELS[c]} readings in these dates`, 'Choose more days below, or record a reading.', '<button type="button" class="btn primary" data-record="glucose">Record glucose</button>')}</div>`);
+        if (trendTiming === c) body.insertAdjacentHTML('beforeend', `<div class="card">${emptyState('drop', `No ${GLUCOSE_LABELS[c]} readings in these dates`, 'Choose more days above, or record a reading.', '<button type="button" class="btn primary" data-record="glucose">Record glucose</button>')}</div>`);
         continue;
       }
       const chart = glucoseChart(list, c, unit), values = chart.series[0].points.map(p => p[1]);
       const average = values.reduce((x, y) => x + y, 0) / values.length, value = new Map(list.map((r, n) => [r, values[n]]));
-      chartCard({ title: `${GLUCOSE_LABELS[c]} glucose, ${unit}`, rows: list, chart, statusOf: glucoseOf, days, band: `${['pre_meal', 'bedtime'].includes(c) ? 'Target' : 'Normal'} ${chart.bands[0].join('–')}`, stats: [['Average', unit === 'mmol/L' ? average.toFixed(1) : Math.round(average)], ['Highest', Math.max(...values)], ['Lowest', Math.min(...values)]], columns: [unit, 'Range'], cells: r => [value.get(r), glucoseOf(r).label] });
+      chartCard({ what: c, title: `${GLUCOSE_LABELS[c]} glucose, ${unit}`, rows: list, chart, statusOf: glucoseOf, days, band: `${['pre_meal', 'bedtime'].includes(c) ? 'Target' : 'Normal'} ${chart.bands[0].join('–')}`, stats: [['Average', unit === 'mmol/L' ? average.toFixed(1) : Math.round(average)], ['Highest', Math.max(...values)], ['Lowest', Math.min(...values)]], columns: [unit, 'Range'], cells: r => [value.get(r), glucoseOf(r).label] });
     }
+  }
+  if (wants('pulse') && show.pulse.length) {
+    const p = metricSummary(show.pulse.map(r => r.pulse));
+    chartCard({ what: 'pulse', title: 'Pulse, beats per minute', rows: show.pulse, chart: pulseChart(show.pulse), statusOf: pulseOf, days, band: 'Normal', stats: [['Average', p.average], ['Highest', p.highest], ['Lowest', p.lowest]], columns: ['BPM', 'Range'], cells: r => [r.pulse, pulseOf(r).label] });
   }
   if (!body.children.length) {
     const word = { bp: 'blood pressure', pulse: 'pulse', glucose: 'glucose', all: '' }[metric];
-    body.innerHTML = `<div class="card">${emptyState('trends', `No ${word ? word + ' ' : ''}readings in these dates`, 'Choose more days below, or record a reading.', `<button type="button" class="btn primary" data-record="${metric === 'all' ? 'bp' : metric}">Record a reading</button>`)}</div>`;
+    body.innerHTML = `<div class="card">${emptyState('trends', `No ${word ? word + ' ' : ''}readings in these dates`, 'Choose more days above, or record a reading.', `<button type="button" class="btn primary" data-record="${metric === 'all' ? 'bp' : metric}">Record a reading</button>`)}</div>`;
   }
 };
 
@@ -1072,14 +1101,17 @@ function countUp(el) {
 renderers.result = id => {
   const r = findReading(id);
   if (!r) return go('home', null, { replace: true });
-  const [value, unit, s] = hasBP(r) ? [`${r.sys}/${r.dia}`, 'mmHg', bpOf(r)] : hasGlucose(r) ? [r.glucoseValue, r.glucoseUnit, glucoseOf(r)] : [r.pulse, 'BPM', pulseOf(r)];
-  const today = APP.readings.filter(x => dayKey(x.timestamp) === dayKey(new Date()) && hasBP(x));
-  const pulseStatus = hasBP(r) && hasPulse(r) ? pulseOf(r) : null;
+  const saved = [];
+  if (hasBP(r)) saved.push(['Blood pressure', `${r.sys}/${r.dia}`, 'mmHg', bpOf(r), hasBP]);
+  if (hasGlucose(r)) saved.push([`Blood glucose, ${GLUCOSE_LABELS[r.glucoseCategory]}`, r.glucoseValue, r.glucoseUnit || 'mg/dL', glucoseOf(r), hasGlucose]);
+  if (hasPulse(r)) saved.push(['Pulse', r.pulse, 'BPM', pulseOf(r), hasPulse]);
+  const today = APP.readings.filter(x => dayKey(x.timestamp) === dayKey(new Date()));
+  const count = [['BP', hasBP], ['Glucose', hasGlucose], ['Pulse', hasPulse]].map(([n, test]) => `${n} ${today.filter(test).length}`).join(' · ');
   $id('resultBody').className = 'sections';
-  $id('resultBody').innerHTML = `<div class="card saved"><span class="tick">${icon('check').replace('<svg', '<svg viewBox="0 0 24 24"').replace(/<use[^>]*>/, '<path d="m5 12.500 4.500 4.500L19 7"/>')}</span><h2>Reading saved</h2><svg class="beat" viewBox="0 0 160 32" aria-hidden="true"><path pathLength="1" d="M2 16h50l9-13 11 26 10-18 5 5h71"/></svg>
-    <p class="big"><span id="resultValue">${esc(value)}</span><small>${esc(unit)}</small></p>${pill(s)}${pulseStatus ? `<p>Pulse ${r.pulse} ${pill(pulseStatus)}</p>` : ''}${today.length > 1 && hasBP(r) ? `<small>Today's average: ${metricSummary(today.map(x => x.sys)).average}/${metricSummary(today.map(x => x.dia)).average}</small>` : ''}</div>
-    ${adviceBox(s)}${pulseStatus ? adviceBox(pulseStatus) : ''}<div class="stack"><button type="button" class="btn primary" data-go="home">Done</button><button type="button" class="btn quiet" data-go="record">Record another</button></div>`;
-  countUp($id('resultValue'));
+  $id('resultBody').innerHTML = `<div class="card saved"><span class="tick"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7"/></svg></span><h2>Reading saved</h2>
+    ${saved.map(([name, value, unit, s], i) => `<div class="saved-one${i && name === 'Pulse' ? ' small' : ''}"><small>${esc(name)}</small><p class="big"><span data-count>${esc(value)}</span><small>${esc(unit)}</small></p>${pill(s)}</div>`).join('')}<small>Recorded today: ${count}</small></div>
+    ${saved.map(([, , , s]) => adviceBox(s)).join('')}<div class="stack"><button type="button" class="btn primary" data-go="home">Done</button><button type="button" class="btn quiet" data-go="record">Record another</button></div>`;
+  for (const el of $$('[data-count]', $id('resultBody'))) countUp(el);
 };
 
 function setupRecord() {
@@ -1114,24 +1146,34 @@ function setupRecord() {
 /* Profile                                                             */
 /* ================================================================== */
 
-const MHJ_AVATARS = {
-  av1: ['🙂', '#FF8308'], av2: ['😊', '#2F7D6D'], av3: ['🧑', '#3B6EA8'], av4: ['👩', '#B5477A'], av5: ['👨', '#5B4B8A'], av6: ['👵', '#C0762B'],
-  av7: ['👴', '#4E8A3E'], av8: ['🧔', '#7A5C3E'], av9: ['👧', '#D9568C'], av10: ['👦', '#2A8FB0'], av11: ['🧕', '#8E44AD'], av12: ['🌸', '#E0A526']
-};
+// Portraits: Notionists by Zoish (CC0). The saved names av1 to av12 never change.
+const MHJ_AVATARS = { av1: '#FFE3C2', av2: '#DCE9F9', av3: '#DDF0E4', av4: '#F6DDE3', av5: '#E6E1F5', av6: '#FCEBC5', av7: '#D9EEF0', av8: '#F4E2D3', av9: '#E1ECD5', av10: '#DCE3F2', av11: '#F3DDEE', av12: '#FFDCCB' };
+const MHJ_COLORS = { c1: '#101A31', c2: '#B45309', c3: '#1D4ED8', c4: '#0F766E', c5: '#6D28D9', c6: '#BE123C' };
 const face = (text, color) => `<span class="face"${color ? ` style="background:${color}"` : ''}>${esc(text)}</span>`;
+const portrait = id => `<span class="face" style="background:${MHJ_AVATARS[id]}"><img src="avatars/${id}.svg" alt="" width="96" height="96"></span>`;
 const initials = () => (APP.user.name || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 function avatarHTML() {
   if (APP.avatarType === 'photo' && APP.avatar?.startsWith('data:image')) return `<img src="${esc(APP.avatar)}" alt="">`;
-  const a = APP.avatarType === 'avatar' && MHJ_AVATARS[APP.avatar];
-  return a ? face(a[0], a[1]) : face(initials());
+  if (APP.avatarType === 'avatar' && MHJ_AVATARS[APP.avatar]) return portrait(APP.avatar);
+  return face(initials(), MHJ_COLORS[APP.avatar]);
 }
-const verifiedMark = ok => `<span class="verified${ok ? '' : ' no'}">${icon(ok ? 'shield' : 'alert')}${ok ? 'Verified' : 'Not verified'}</span>`;
+const verifiedMark = (ok, text = ok ? 'Verified' : 'Waiting to be confirmed') => `<span class="verified${ok ? '' : ' no'}">${icon(ok ? 'verified' : 'mail')}${text}</span>`;
+
+function ageOf(dob) {
+  if (!dob) return '';
+  const born = new Date(dob + 'T00:00'), now = new Date();
+  const months = (now.getFullYear() - born.getFullYear()) * 12 + now.getMonth() - born.getMonth() - (now.getDate() < born.getDate() ? 1 : 0);
+  return !(months >= 0) ? '' : months < 24 ? plural(months, 'month') : plural(Math.floor(months / 12), 'year');
+}
 
 renderers.profile = () => {
   $id('avatarBtn').innerHTML = avatarHTML() + icon('camera');
   $id('pName').textContent = APP.user.name || '';
   $id('pEmail').textContent = APP.user.email;
-  $id('pVerified').innerHTML = verifiedMark(APP.user.emailVerified);
+  $id('pVerified').innerHTML = APP.user.emailVerified ? verifiedMark(true) : '<button type="button" class="link" data-go="details">Confirm this email</button>';
+  const u = APP.user, age = ageOf(u.dob);
+  const facts = [['Recovery email', u.recoveryEmail], ['Phone', u.phone], ['Date of birth', u.dob && fmtDate(u.dob + 'T00:00')], ['Age', age], ['Gender', u.gender], ['Blood group', u.bloodGroup], ['Address', u.address], ['Emergency contact', [u.relation, u.emergencyContact].filter(Boolean).join(', ')], ['Notes', u.notes]];
+  $id('pFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd${v ? '' : ' class="unset"'}>${esc(v || 'Not set')}</dd></div>`).join('');
 };
 
 async function saveAvatar(avatar, avatarType) {
@@ -1156,15 +1198,17 @@ async function shrinkPhoto(file) {
 
 function chooseAvatar() {
   ask({
-    title: 'Your picture', confirm: '', cancel: 'Close',
-    html: `<div class="avatar-grid">${Object.entries(MHJ_AVATARS).map(([id, [e, c]], i) => `<button type="button" data-pick="${id}" aria-label="Picture ${i + 1}" aria-pressed="${APP.avatarType === 'avatar' && APP.avatar === id}">${face(e, c)}</button>`).join('')}</div>
-      <button type="button" class="btn secondary" data-photo>${icon('camera')}Choose a photo</button><button type="button" class="btn quiet" data-initials>Use my initials</button><input type="file" id="photoFile" accept="image/*" hidden>`,
+    title: 'Your picture', confirm: '', cancel: '',
+    html: `<button type="button" class="btn secondary" data-photo>${icon('camera')}Upload a photo</button><input type="file" id="photoFile" accept="image/*" hidden>
+      <h3>Portraits</h3><div class="avatar-grid">${Object.keys(MHJ_AVATARS).map((id, i) => `<button type="button" data-pick="${id}" aria-label="Portrait ${i + 1}" aria-pressed="${APP.avatarType === 'avatar' && APP.avatar === id}">${portrait(id)}</button>`).join('')}</div>
+      <h3>Your initials</h3><div class="avatar-grid six">${Object.entries(MHJ_COLORS).map(([id, c], i) => `<button type="button" data-initials="${id}" aria-label="Initials, colour ${i + 1}" aria-pressed="${!['photo', 'avatar'].includes(APP.avatarType) && (MHJ_COLORS[APP.avatar] ? APP.avatar : 'c1') === id}">${face(initials(), c)}</button>`).join('')}</div>`,
     setup: d => {
       const save = (button, task) => busy(button, async () => { await task(); d.finish(null); }, 'sheet');
       d.addEventListener('click', e => {
         const pick = e.target.closest('[data-pick]');
         if (pick) save(pick, () => saveAvatar(pick.dataset.pick, 'avatar'));
-        if (e.target.closest('[data-initials]')) save(e.target, () => saveAvatar('', 'initials'));
+        const letters = e.target.closest('[data-initials]');
+        if (letters) save(letters, () => saveAvatar(letters.dataset.initials, 'initials'));
         if (e.target.closest('[data-photo]')) d.querySelector('#photoFile').click();
       });
       d.querySelector('#photoFile').addEventListener('change', e => e.target.files[0] && save(d.querySelector('[data-photo]'), async () => saveAvatar(await shrinkPhoto(e.target.files[0]), 'photo')));
@@ -1177,18 +1221,21 @@ function chooseAvatar() {
 const DETAIL_FIELDS = { editName: 'name', editRecoveryEmail: 'recoveryEmail', editPhone: 'phone', editDob: 'dob', editBlood: 'bloodGroup', editAddress: 'address', editRelation: 'relation', editEmerg: 'emergencyContact', editNotes: 'notes' };
 
 function drawEmailStates() {
-  const u = APP.user, verify = kind => `<button type="button" class="link" data-verify="${kind}">Verify</button>`;
-  $id('emailState').innerHTML = verifiedMark(u.emailVerified) + (u.emailVerified ? '' : verify('primary')) + (u.pendingEmail ? `<span>Waiting for you to confirm ${esc(u.pendingEmail)}. Open the link we sent there.</span>` : '');
-  $id('recoveryState').innerHTML = u.recoveryEmail ? verifiedMark(u.recoveryEmailVerified) + (u.recoveryEmailVerified ? '' : verify('recovery')) : '';
+  const u = APP.user, verify = kind => `<span>We send a 6-digit code to confirm it is yours.</span><button type="button" class="btn secondary compact" data-verify="${kind}">${icon('mail')}Confirm this email</button>`;
+  $id('emailState').innerHTML = (u.emailVerified ? verifiedMark(true) : verify('primary')) + (u.pendingEmail ? `<span>Waiting for you to confirm ${esc(u.pendingEmail)}. Open the link we sent there.</span>` : '');
+  $id('recoveryState').innerHTML = u.recoveryEmail ? (u.recoveryEmailVerified ? verifiedMark(true) : verify('recovery')) : '';
 }
 
 renderers.details = () => {
   for (const [id, key] of Object.entries(DETAIL_FIELDS)) {
     const el = $id(id), value = APP.user[key] || '';
-    if (el.tagName === 'SELECT' && value && ![...el.options].some(o => o.text === value)) el.add(new Option(value));
-    el.value = value;
+    const known = el.tagName !== 'SELECT' || !value || [...el.options].some(o => o.text === value);
+    if (!known && id !== 'editRelation') el.add(new Option(value));
+    el.value = known || id !== 'editRelation' ? value : 'Other';
+    if (id === 'editRelation') $id('editRelationOther').value = known ? '' : value;
     setError(id);
   }
+  showOtherRelation();
   $id('editEmail').value = APP.user.email;
   setError('editEmail');
   setPressed('editGender', [APP.user.gender]);
@@ -1196,12 +1243,14 @@ renderers.details = () => {
   drawEmailStates();
 };
 
+function showOtherRelation() { $id('otherRelationBox').hidden = $id('editRelation').value !== 'Other'; }
+
 async function saveDetails() {
   const email = val('editEmail').toLowerCase(), recovery = val('editRecoveryEmail').toLowerCase();
-  if (!checkFields([['editName', val('editName') ? '' : 'Please enter your name.'], ['editEmail', emailError(email)], ['editRecoveryEmail', emailError(recovery, true) || (recovery && recovery === email ? 'Please use a different email than your main one.' : '')]])) return;
+  if (!checkFields([['editName', val('editName') ? '' : 'Please enter your name.'], ['editEmail', emailError(email)], ['editRecoveryEmail', emailError(recovery, true) || (recovery && recovery === email ? 'Please use a different email than your primary email.' : '')]])) return;
   const before = { ...APP.user }, changes = {};
   for (const [id, key] of Object.entries(DETAIL_FIELDS)) {
-    const value = key === 'recoveryEmail' ? recovery : val(id);
+    const value = key === 'recoveryEmail' ? recovery : key === 'relation' && val(id) === 'Other' ? val('editRelationOther') || 'Other' : val(id);
     if (value !== (before[key] || '')) changes[key] = value;
   }
   const gender = pressedValues('editGender')[0] || '';
@@ -1212,7 +1261,7 @@ async function saveDetails() {
   if (!Object.keys(changes).length && !newEmail) return showToast('Nothing was changed.');
   if (newEmail) {
     const done = await ask({
-      title: 'Change your main email', text: `We send a link to ${email}. Your email changes after you open it.`, confirm: 'Send link', html: passwordField('askPassword', 'Your password'),
+      title: 'Change your primary email', text: `We send a link to ${email}. Your email changes after you open it.`, confirm: 'Send link', html: passwordField('askPassword', 'Your password'),
       onConfirm: async v => {
         const current = await confirmPassword(v.askPassword);
         await current.verifyBeforeUpdateEmail(email);
@@ -1256,13 +1305,69 @@ renderers.security = () => {
   setSwitch('pinSwitch', on);
   $id('pinSwitchHelp').textContent = on ? 'On for this phone.' : 'Off. After 1 hour the app asks for your password.';
   $id('changePinBtn').hidden = !on;
-  const state = $id('backupState');
-  state.textContent = 'Checking…';
-  userDoc(APP.user.uid).collection('backupCodes').doc('current').get().then(s => {
-    const c = s.data();
-    state.innerHTML = !c ? 'You have no backup code yet.' : c.used ? 'Your last code was used. Make a new one.' : verifiedMark(true).replace('Verified', 'One unused code is ready');
-  }).catch(() => { state.textContent = ''; });
+  drawBackupCode();
 };
+
+/* The server keeps only a fingerprint of the code. This phone keeps the code itself,
+   locked with the account password, so it can be viewed and downloaded again. */
+const codeKey = uid => 'mhj:backupCode:' + uid;
+const toB64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), fromB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function passwordKey(password, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 310000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const codeHash = async code => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${APP.user.uid}:${code.replace(/-/g, '')}`)))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function keepCode(code, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await passwordKey(password, salt), new TextEncoder().encode(code));
+  localStorage.setItem(codeKey(APP.user.uid), JSON.stringify({ hash: await codeHash(code), salt: toB64(salt), iv: toB64(iv), data: toB64(data) }));
+}
+const keptCode = () => { try { return JSON.parse(localStorage.getItem(codeKey(APP.user.uid))); } catch { return null; } };
+async function openCode(password) {
+  const k = keptCode();
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(k.iv) }, await passwordKey(password, fromB64(k.salt)), fromB64(k.data))); }
+  catch { throw Error('Your password changed after this code was made, so it cannot be shown. Please make a new code.'); }
+}
+
+let backupInfo = null;
+async function drawBackupCode() {
+  const box = $id('backupState'), uid = APP.user.uid;
+  box.className = 'code-state';
+  box.textContent = 'Checking…';
+  $id('codeActions').hidden = true;
+  $id('makeCodeBtn').hidden = true;
+  try { backupInfo = (await userDoc(uid).collection('backupCodes').doc('current').get()).data() || null; }
+  catch { box.textContent = 'This could not load. Check your internet and open this page again.'; return; }
+  if (APP.user?.uid !== uid) return;
+  const c = backupInfo, ready = c && !c.used, here = ready && keptCode()?.hash === c.hash;
+  box.className = 'code-state ' + (ready ? 'ready' : c ? 'used' : 'missing');
+  box.innerHTML = `${icon(ready ? 'verified' : 'key')}<div><b>${ready ? 'Your backup code is ready' : c ? 'Your backup code was used' : 'You have no backup code yet'}</b><small>${ready ? `${c.createdAt ? `Made on ${fmtDate(c.createdAt)}. ` : ''}${here ? 'It works once.' : 'It cannot be shown on this phone, because it was made on another phone or in an older version. Your saved copy still works.'}` : 'Make a new one, so you can always get back in.'}</small></div>`;
+  $id('codeActions').hidden = !here;
+  $id('makeCodeBtn').hidden = false;
+  $id('makeCodeBtn').className = 'btn ' + (ready ? 'secondary' : 'primary');
+  $id('makeCodeBtn').textContent = ready ? 'Make a new code' : 'Make a backup code';
+}
+
+const downloadCode = code => localDownload(`My Health Journal backup code\n${code}\nAccount: ${APP.user.email}\nMade: ${fmtDate(backupInfo?.createdAt || new Date())}\nIt works once. Keep it private.`, 'MHJ_backup_code.txt', 'text/plain');
+
+async function askForCode(title, text, confirm, task) {
+  let code = null;
+  await ask({ title, text, confirm, html: passwordField('askPassword', 'Your password'), onConfirm: async v => {
+    if (!v.askPassword) throw Error('Please enter your password.');
+    await confirmPassword(v.askPassword);
+    code = await task(v.askPassword);
+  } });
+  return code;
+}
+
+const showCode = (code, isNew) => ask({
+  title: isNew ? 'Your new backup code' : 'Your backup code', text: isNew ? 'Save it somewhere outside this phone too, such as on paper.' : 'It works once. Keep it private.', confirm: 'Done', cancel: '',
+  html: `<p class="code">${esc(code)}</p><div class="actions"><button type="button" class="btn secondary" data-copy>${icon('copy')}Copy</button><button type="button" class="btn secondary" data-save>${icon('download')}Download</button></div>`,
+  setup: d => {
+    d.querySelector('[data-copy]').onclick = () => copyText(code, 'Code copied.');
+    d.querySelector('[data-save]').onclick = () => downloadCode(code);
+  }
+});
 
 /* Sets a first PIN, changes it, or turns it back on. */
 async function setPin(isChange) {
@@ -1284,16 +1389,24 @@ async function setPin(isChange) {
 }
 
 async function makeBackupCode() {
-  const { code } = await mhjApi('generateCode', { tz: timeZone() });
-  await ask({
-    title: 'Your backup code', text: 'Write it down or save it now. We cannot show it again.', confirm: 'I saved it', cancel: '',
-    html: `<p class="code">${esc(code)}</p><div class="actions"><button type="button" class="btn secondary" data-copy>${icon('copy')}Copy</button><button type="button" class="btn secondary" data-save>${icon('download')}Save file</button></div>`,
-    setup: d => {
-      d.querySelector('[data-copy]').onclick = () => copyText(code, 'Code copied.');
-      d.querySelector('[data-save]').onclick = () => localDownload(`My Health Journal backup code\n${code}\nAccount: ${APP.user.email}\nMade: ${fmtDate(new Date())}\nIt works once. Keep it private.`, 'MHJ_backup_code.txt', 'text/plain');
-    }
+  const replacing = backupInfo && !backupInfo.used;
+  const code = await askForCode(replacing ? 'Make a new code?' : 'Make a backup code', replacing ? 'Your old backup code stops working.' : 'It opens your account if you cannot get emails.', 'Make code', async password => {
+    const made = (await mhjApi('generateCode', { tz: timeZone() })).code;
+    // The new code already counts. If this phone cannot keep it, it must still be shown.
+    await keepCode(made, password).catch(e => console.error('Backup code:', e));
+    return made;
   });
-  renderers.security();
+  if (!code) return;
+  await drawBackupCode();
+  await showCode(code, true);
+}
+async function viewBackupCode() {
+  const code = await askForCode('View your backup code', 'Enter your password to see it.', 'Show code', openCode);
+  if (code) await showCode(code, false);
+}
+async function saveBackupCode() {
+  const code = await askForCode('Download your backup code', 'Enter your password to save it as a file.', 'Download', openCode);
+  if (code) { downloadCode(code); showToast('Backup code downloaded.', 'success'); }
 }
 
 function setupProfile() {
@@ -1305,6 +1418,7 @@ function setupProfile() {
   });
   $id('detailsForm').addEventListener('submit', e => { e.preventDefault(); busy(e.submitter, saveDetails); });
   $id('view-details').addEventListener('click', e => { const b = e.target.closest('[data-verify]'); if (b) verifyEmail(b.dataset.verify, b); });
+  $id('editRelation').addEventListener('change', () => { showOtherRelation(); if (val('editRelation') === 'Other') $id('editRelationOther').focus(); });
   $id('copyId').addEventListener('click', () => copyText(APP.user.uid, 'User ID copied.'));
   $id('pinSwitch').addEventListener('click', async () => {
     if (!hasPin(APP.user.uid)) return setPin(false);
@@ -1318,13 +1432,11 @@ function setupProfile() {
     e.preventDefault();
     const old = $id('oldPassword').value, next = $id('secPassword').value;
     if (!checkFields([['oldPassword', old ? '' : 'Please enter your current password.'], ['secPassword', passwordError(next) || (old === next ? 'Please choose a different password.' : '')]])) return;
-    busy(e.submitter, async () => { await changePassword(old, next); e.target.reset(); drawChecklist('secPassword', 'secChecklist'); showToast('Your password is changed.', 'success'); }, 'oldPassword');
+    busy(e.submitter, async () => { const code = keptCode() ? await openCode(old).catch(() => null) : null; await changePassword(old, next); if (code) await keepCode(code, next).catch(console.error); e.target.reset(); drawChecklist('secPassword', 'secChecklist'); showToast('Your password is changed.', 'success'); }, 'oldPassword');
   });
-  $id('makeCodeBtn').addEventListener('click', async e => {
-    const button = e.currentTarget;
-    if (/unused/.test($id('backupState').textContent) && !await ask({ title: 'Make a new code?', text: 'Your old backup code stops working.', confirm: 'Make new code' })) return;
-    busy(button, makeBackupCode);
-  });
+  $id('makeCodeBtn').addEventListener('click', makeBackupCode);
+  $id('viewCodeBtn').addEventListener('click', viewBackupCode);
+  $id('saveCodeBtn').addEventListener('click', saveBackupCode);
 }
 
 /* ================================================================== */
@@ -1348,15 +1460,17 @@ function loadGoogle() {
 
 function drawDrive() {
   const connected = isDriveConnected(), last = APP.settings.lastAutoBackup;
-  $id('driveState').innerHTML = (connected ? verifiedMark(true).replace('Verified', 'Connected') + `<span>${esc(APP.googleConnectedEmail || '')}</span>` : 'Not connected.') + (last ? `<span>Last backup: ${fmtWhen(last)}</span>` : '');
+  $id('driveState').innerHTML = (connected ? verifiedMark(true, 'Connected') + `<span>${esc(APP.googleConnectedEmail || '')}</span>` : 'Not connected.') + (last ? `<span>Last backup: ${fmtWhen(last)}</span>` : '');
   $id('driveBtn').textContent = connected ? 'Disconnect Google Drive' : 'Connect Google Drive';
   $id('backupNowBtn').hidden = !connected;
   setSwitch('autoBackup', APP.settings.autoBackup);
   $id('autoBackupHelp').textContent = APP.settings.autoBackup && !connected ? 'Connect Google Drive again: Google ends the connection after 1 hour.' : 'Runs while the app is open and Google Drive is connected.';
   $id('backupEvery').hidden = !APP.settings.autoBackup;
-  const every = String(backupDays(APP.settings.autoBackupInterval)), select = $id('autoBackupInterval');
-  if (![...select.options].some(o => o.value === every)) select.add(new Option(`Every ${every} days`, every));
-  select.value = every;
+  const every = String(backupDays(APP.settings.autoBackupInterval)), select = $id('autoBackupInterval'), listed = [...select.options].some(o => o.value === every);
+  select.value = listed ? every : 'custom';
+  if (!listed) $id('customDays').value = every;
+  $id('customDaysBox').hidden = listed;
+  setError('customDays');
 }
 renderers.backup = () => { drawDrive(); loadGoogle().catch(() => {}); };
 
@@ -1376,7 +1490,7 @@ async function runExport(kind, rows, from, to) {
   if (kind === 'backup') return exportBackup(rows);
   if (!window.mhjBuildReport) await new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'report.js'; s.onload = resolve; s.onerror = () => reject(Error('The report could not load. Check your internet and try again.'));
+    s.src = `report.js?v=${APP_VERSION}`; s.onload = resolve; s.onerror = () => reject(Error('The report could not load. Check your internet and try again.'));
     document.head.append(s);
   });
   const savedTo = await downloadFile(await mhjBuildReport(rows, from, to), 'application/pdf', 'REPORT', 'pdf');
@@ -1426,7 +1540,7 @@ function setupBackup() {
   });
   $id('driveBtn').addEventListener('click', e => busy(e.currentTarget, async () => { isDriveConnected() ? (disconnectGoogle(), showToast('Google Drive is disconnected.')) : await connectDrive(); drawDrive(); }));
   $id('backupNowBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await backupToDrive(); drawDrive(); }));
-  const everyText = () => $id('autoBackupInterval').selectedOptions[0].text;
+  const everyText = () => { const n = backupDays(APP.settings.autoBackupInterval); return n === 1 ? 'Every day' : `Every ${n} days`; };
   $id('autoBackup').addEventListener('click', e => busy(e.currentTarget, async () => {
     if (APP.settings.autoBackup) { APP.settings.autoBackup = false; sendEmailTemplate('AUTO_BACKUP_DISABLED'); }
     else {
@@ -1439,14 +1553,24 @@ function setupBackup() {
     saveData();
     drawDrive();
   }));
-  let oldInterval;
-  $id('autoBackupInterval').addEventListener('focus', () => { oldInterval = everyText(); });
-  $id('autoBackupInterval').addEventListener('change', e => {
-    APP.settings.autoBackupInterval = Number(e.target.value);
+  const saveEvery = days => {
+    const oldInterval = everyText();
+    APP.settings.autoBackupInterval = days;
+    if (everyText() === oldInterval) return;
     saveData();
     sendEmailTemplate('AUTO_BACKUP_SCHEDULE_CHANGED', null, { oldInterval, newInterval: everyText() });
-    oldInterval = everyText();
-    showToast('Saved.', 'success');
+    showToast(`Backup runs ${everyText().toLowerCase()}.`, 'success');
+  };
+  $id('autoBackupInterval').addEventListener('change', e => {
+    const custom = e.target.value === 'custom';
+    $id('customDaysBox').hidden = !custom;
+    setError('customDays');
+    if (custom) { $id('customDays').value = backupDays(APP.settings.autoBackupInterval); $id('customDays').select(); }
+    else saveEvery(Number(e.target.value));
+  });
+  $id('customDaysSave').addEventListener('click', () => {
+    const n = Number(val('customDays'));
+    if (setError('customDays', Number.isInteger(n) && n >= 1 && n <= 3650 ? '' : 'Please enter a whole number from 1 to 3650.')) saveEvery(n);
   });
 }
 
@@ -1540,21 +1664,26 @@ function setupDanger() {
 /* ================================================================== */
 
 renderers.notifications = () => mhjOpenFeed();
-renderers.about = () => { $id('aboutVersion').textContent = APP_VERSION; $id('aboutYear').textContent = new Date().getFullYear(); };
+renderers.about = async () => {
+  $id('aboutVersion').textContent = APP_VERSION;
+  $id('aboutYear').textContent = new Date().getFullYear();
+  await loadText('about');
+  for (const box of $$('[data-ranges]:empty', $id('view-about'))) box.innerHTML = rangesHTML();
+};
 
-renderers.ranges = () => {
-  const box = $id('rangesBody');
-  if (box.innerHTML) return;
+renderers.ranges = () => { $id('rangesBody').innerHTML ||= rangesHTML(); };
+
+function rangesHTML() {
   const { TABLES, SOURCES } = MHJHealth;
   const table = (rows, head) => `<table class="range-table"><thead><tr><th>Range</th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([label, tone, ...cells]) => `<tr><td><span class="pill tone-${tone}">${label}</span></td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const sources = list => `<p class="source">${list.map(([t, u]) => `<a class="link" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</p>`;
   const units = ['mg/dL', 'mmol/L'];
   const titles = { fasting: 'Fasting (8+ h without food)', pre_meal: 'Pre Meal (just before eating)', post_meal: 'Post Meal (1–2 h after eating)', bedtime: 'Bedtime (before sleep)', random: 'Random (any time)' };
-  box.innerHTML = `<section class="card"><h2>Blood pressure</h2><p class="hint">In mmHg. If systolic and diastolic are in different categories, the higher one counts.</p>${table(TABLES.bp, ['Systolic', 'Diastolic'])}${sources(SOURCES.bp)}</section>
+  return `<section class="card"><h2>Blood pressure (BP)</h2><p class="hint">In mmHg. If systolic and diastolic are in different categories, the higher one counts.</p>${table(TABLES.bp, ['Systolic', 'Diastolic'])}<p class="hint">120/80 counts as Normal in this app. The American Heart Association is one point stricter: it calls BP normal below 120/80, a systolic of 120 Elevated, and a diastolic of 80 Stage 1.</p>${sources(SOURCES.bp)}</section>
+    <section class="card"><h2>Blood glucose</h2><p class="hint">These are the ranges this app uses. Each category has its own, and they are never mixed.</p>${GLUCOSE_CATEGORIES.map((c, i) => `<details${i ? '' : ' open'}><summary><span><i class="dot-key" style="--c:${GLUCOSE_COLORS[c]}"></i>${titles[c]}</span>${icon('down')}</summary>${table(TABLES[c], units)}</details>`).join('')}<p class="hint">mg/dL ÷ 18 = mmol/L. To read more:</p>${sources(SOURCES.glucose)}</section>
     <section class="card"><h2>Pulse</h2><p class="hint">Beats per minute, at rest.</p>${table(TABLES.pulse, ['BPM'])}${sources(SOURCES.pulse)}</section>
-    <section class="card"><h2>Blood glucose</h2><p class="hint">These are the ranges this app uses. Each category has its own.</p>${GLUCOSE_CATEGORIES.map((c, i) => `<details${i ? '' : ' open'}><summary><span><i class="dot-key" style="--c:${GLUCOSE_COLORS[c]}"></i>${titles[c]}</span>${icon('down')}</summary>${table(TABLES[c], units)}</details>`).join('')}<p class="hint">mg/dL ÷ 18 = mmol/L. To read more:</p>${sources(SOURCES.glucose)}</section>
     <p class="hint">These ranges are for most adults who are not pregnant. Your doctor may give you other targets.</p>`;
-};
+}
 
 function drawEmailList() {
   const query = val('emailSearch').toLowerCase();
@@ -1565,7 +1694,7 @@ function drawEmailList() {
     count += found.length;
     return found.length ? `<section class="card"><h2>${esc(title)}</h2>${found.map(c => `<details class="email-item" data-code="${c}"><summary><span>${esc(EMAIL_TEMPLATES[c])}<small>${esc(EMAIL_TRIGGERS[c].trigger)}</small></span>${icon('down')}</summary><div class="email-body"></div></details>`).join('')}</section>` : '';
   }).join('');
-  $id('emailCount').textContent = plural(count, 'email');
+  $id('emailCount').textContent = query ? `${plural(count, 'email')} found` : '';
   $id('emailList').innerHTML = html || emptyState('search', 'No email found', 'Try another word.');
 }
 renderers.emaillist = () => { if (!$id('emailList').innerHTML) drawEmailList(); };
@@ -1621,6 +1750,8 @@ function drawChecklist(inputId, listId) {
 
 function setupEverywhere() {
   document.addEventListener('click', e => {
+    const jump = e.target.closest('[data-jump]');
+    if (jump) return $id(jump.dataset.jump)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     const t = e.target.closest('[data-go], [data-tab], [data-record], [data-trend], [data-act], [data-reveal]');
     if (!t) {
       const chip = e.target.closest('.chips .chip');

@@ -127,9 +127,9 @@ const EMAIL_TRIGGERS = {
   PIN_RESET_REQUEST: { trigger: 'A PIN code was sent.', type: 'Security' },
   PASSWORD_CHANGE_CONFIRMATION: { trigger: 'Your password was changed.', type: 'Security' },
   PIN_CHANGE_CONFIRMATION: { trigger: 'Your PIN was changed.', type: 'Security' },
-  PRIMARY_EMAIL_CHANGED: { trigger: 'You confirmed a new main email.', type: 'Security' },
+  PRIMARY_EMAIL_CHANGED: { trigger: 'You confirmed a new primary email.', type: 'Security' },
   RECOVERY_EMAIL_CHANGED: { trigger: 'You changed the recovery email.', type: 'Security' },
-  PRIMARY_EMAIL_VERIFIED: { trigger: 'You entered the code for your main email.', type: 'Routine' },
+  PRIMARY_EMAIL_VERIFIED: { trigger: 'You entered the code for your primary email.', type: 'Routine' },
   RECOVERY_EMAIL_VERIFIED: { trigger: 'You entered the code for your recovery email.', type: 'Routine' },
   BACKUP_CODES_GENERATED: { trigger: 'You made a new backup code.', type: 'Security' },
   BACKUP_CODES_USED: { trigger: 'Your backup code was used.', type: 'Security' },
@@ -198,9 +198,9 @@ const EMAIL_BODIES = {
 
   PRIMARY_EMAIL_VERIFIED: `<p>Hello {{name}},</p><p>Your primary email ({{email}}) has been successfully verified.</p><p>We will send your codes and security messages to this address.</p>`,
 
-  RECOVERY_EMAIL_VERIFIED: `<p>Hello {{name}},</p><p>Your recovery email ({{email}}) has been successfully verified.</p><p>If you lose access to your main email, this address can help you get back in.</p>`,
+  RECOVERY_EMAIL_VERIFIED: `<p>Hello {{name}},</p><p>Your recovery email ({{email}}) has been successfully verified.</p><p>If you lose access to your primary email, this address can help you get back in.</p>`,
 
-  BACKUP_CODES_GENERATED: `<p>Hello {{name}},</p><p>A new backup code was made for your account on {{timestamp}}.</p><p>The code is shown in the app one time only. Keep it in a safe place. It works once, and it lets you back in if you cannot open your email.</p><p>Your earlier backup code no longer works.</p><p>If you did not do this, change your password now from <strong>Profile → Security</strong>.</p>`,
+  BACKUP_CODES_GENERATED: `<p>Hello {{name}},</p><p>A new backup code was made for your account on {{timestamp}}.</p><p>You can see it again in <strong>Profile → Security</strong> on the phone where you made it. Keep a copy in a safe place. It works once, and it lets you back in if you cannot open your email.</p><p>Your earlier backup code no longer works.</p><p>If you did not do this, change your password now from <strong>Profile → Security</strong>.</p>`,
 
   BACKUP_CODES_USED: `<p>Hello {{name}},</p><p>Your backup code was used on {{timestamp}} for: <strong>{{action}}</strong>.</p><p>If this was not you, change your password and PIN now from <strong>Profile → Security</strong>, then make a new backup code.</p>`,
 

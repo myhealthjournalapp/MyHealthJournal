@@ -5,3 +5,12 @@ window.MHJ_CONFIG = {
   workerBaseUrl: 'https://mhj.myhealthjournalapp.workers.dev/',
   appCheckSiteKey: ''
 };
+// If the browser shows a page from another version of the app, load the right page once.
+(() => {
+  try {
+    if (document.documentElement.dataset.version === '2.1.0') return sessionStorage.removeItem('mhj:reloaded');
+    if (sessionStorage.getItem('mhj:reloaded')) return;
+    sessionStorage.setItem('mhj:reloaded', '1');
+    location.reload();
+  } catch { /* storage is off: keep the page as it is */ }
+})();

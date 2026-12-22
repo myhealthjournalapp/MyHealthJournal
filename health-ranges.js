@@ -2,8 +2,10 @@
    My Health Journal — Health ranges (one source for everything)
    Used by the app, the emails, the PDF report and the Worker.
 
-   Blood pressure: 2025 AHA/ACC guideline. When systolic and diastolic
-   fall in different categories, the HIGHER one counts.
+   Blood pressure: the American Heart Association categories, with one choice
+   of this app: exactly 120 systolic and exactly 80 diastolic still count as
+   Normal (the AHA says "less than 120 and less than 80"). When systolic and
+   diastolic fall in different categories, the HIGHER one counts.
    Pulse: American Heart Association, resting pulse 60 to 100. The steps below 40 and
    above 120 are the app's own.
    Glucose: the app's own categories and limits: Fasting, Pre Meal, Post Meal, Bedtime, Random.
@@ -82,8 +84,8 @@
     if (sys === null || dia === null) return BP.none;
     if (sys > 180 || dia > 120) return BP.severe;
     if (sys >= 140 || dia >= 90) return BP.stage2;
-    if (sys >= 130 || dia >= 80) return BP.stage1;
-    if (sys >= 120) return BP.elevated;
+    if (sys >= 130 || dia > 80) return BP.stage1;
+    if (sys > 120) return BP.elevated;
     if (sys < 90 || dia < 60) return BP.low;
     return BP.normal;
   }
@@ -118,10 +120,10 @@
   const TABLES = {
     bp: [
       ['Hypotension (Low)', 'low', '< 90', 'or < 60'],
-      ['Normal', 'good', '90 to 119', 'and 60 to 79'],
-      ['Elevated', 'watch', '120 to 129', 'and < 80'],
-      ['Stage 1 Hypertension', 'raised', '130 to 139', 'or 80 to 89'],
-      ['Stage 2 Hypertension', 'high', '≥ 140', 'or ≥ 90'],
+      ['Normal', 'good', '90 to 120', 'and 60 to 80'],
+      ['Elevated', 'watch', '121 to 129', 'and 60 to 80'],
+      ['Stage 1 Hypertension', 'raised', '130 to 139', 'or 81 to 89'],
+      ['Stage 2 Hypertension', 'high', '140 to 180', 'or 90 to 120'],
       ['Hypertensive Crisis', 'severe', '> 180', 'or > 120']
     ],
     pulse: [
@@ -140,10 +142,11 @@
 
   const SOURCES = {
     bp: [
+      ['American Heart Association: blood pressure categories', 'https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings'],
       ['American Heart Association: 2025 guideline', 'https://professional.heart.org/en/science-news/2025-high-blood-pressure-guideline/top-things-to-know'],
       ['American Heart Association: low blood pressure', 'https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/low-blood-pressure-when-blood-pressure-is-too-low']
     ],
-    pulse: [['American Heart Association: pulse', 'https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse']],
+    pulse: [['American Heart Association: resting pulse', 'https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse']],
     glucose: [
       ['American Diabetes Association: diagnosis', 'https://diabetes.org/about-diabetes/diagnosis'],
       ['American Diabetes Association: daily targets', 'https://diabetes.org/living-with-diabetes/treatment-care/checking-your-blood-sugar']

@@ -190,7 +190,7 @@ await test('schedule: one reminder for each time slot, weekly on Monday, daily o
   reset(); put('users/u1', { name: 'S', email: 'sara@example.com', settings: { readingReminder: false } });
   await cron(at(today, '08:00')); assert.equal(mails.length, 0);
   put('users/u1/readings/r1', { timestamp: new Date(at(today, '08:30')).toISOString(), sys: 118, dia: 80 });
-  await cron(at(today, '22:00')); assert.equal(mails.length, 1); assert.match(mails[0].html, /Stage 1 Hypertension/);
+  await cron(at(today, '22:00')); assert.equal(mails.length, 1); assert.match(mails[0].html, /Normal/);
 });
 await test('summaries: mmol/L, real highest and lowest, days recorded', async () => {
   const now = at('2026-12-21', '12:00'), iso = h => new Date(now - h * 3600000).toISOString();

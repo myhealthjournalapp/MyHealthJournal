@@ -10,7 +10,7 @@ const APP = {
 };
 window.MHJ_USER = () => APP.user;
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const $id = id => document.getElementById(id);
 const HOUR = 3600000;
 const LOCK_AFTER = HOUR;
@@ -55,7 +55,7 @@ function saveData() {
 const loadData = email => readStore('mhj:account:' + String(email || '').trim().toLowerCase());
 
 function removeLocalAccount(uid, email) {
-  for (const key of ['mhj:account:' + email, 'mhj:outbox:' + uid, 'mhj:pin:' + uid, 'mhj:unlockedAt:' + uid, 'mhj:loginTries:' + email]) localStorage.removeItem(key);
+  for (const key of ['mhj:account:' + email, 'mhj:outbox:' + uid, 'mhj:pin:' + uid, 'mhj:backupCode:' + uid, 'mhj:unlockedAt:' + uid, 'mhj:loginTries:' + email]) localStorage.removeItem(key);
   writeStore('mhj:accounts', readStore('mhj:accounts', []).filter(x => x !== email));
   if (localStorage.getItem('mhj:lastActive') === email) localStorage.removeItem('mhj:lastActive');
   const legacy = readStore('bpJournal');
@@ -367,7 +367,7 @@ async function hydrateUser(current) {
   if (savedEmail !== current.email) finishEmailChange(savedEmail, pendingEmail === current.email);
 }
 
-/* The new main email was confirmed with the link: bring the profile in line. */
+/* The new primary email was confirmed with the link: bring the profile in line. */
 async function finishEmailChange(oldEmail, confirmed) {
   try {
     const change = { email: APP.user.email, pendingEmail: firebase.firestore.FieldValue.delete() };

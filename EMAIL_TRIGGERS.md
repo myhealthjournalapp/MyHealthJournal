@@ -19,9 +19,9 @@ Made from `email-templates.js`. In the app: About, Emails we send.
 
 | # | Email | Trigger | Type | Code |
 | --- | --- | --- | --- | --- |
-| 9 | Primary Email Changed | You confirmed a new main email. | Security | `PRIMARY_EMAIL_CHANGED` |
+| 9 | Primary Email Changed | You confirmed a new primary email. | Security | `PRIMARY_EMAIL_CHANGED` |
 | 10 | Recovery Email Changed | You changed the recovery email. | Security | `RECOVERY_EMAIL_CHANGED` |
-| 11 | Primary Email Verified | You entered the code for your main email. | Routine | `PRIMARY_EMAIL_VERIFIED` |
+| 11 | Primary Email Verified | You entered the code for your primary email. | Routine | `PRIMARY_EMAIL_VERIFIED` |
 | 12 | Recovery Email Verified | You entered the code for your recovery email. | Routine | `RECOVERY_EMAIL_VERIFIED` |
 
 ## Backup code

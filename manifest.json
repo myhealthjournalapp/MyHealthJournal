@@ -1,65 +1,25 @@
 {
   "name": "My Health Journal",
   "short_name": "Health Journal",
-  "description": "Track your blood pressure and pulse readings with ease.",
-  "version": "1.0.0",
+  "description": "Record blood pressure, pulse and blood glucose, and see how they change.",
+  "version": "2.0.0",
   "start_url": "./",
   "scope": "./",
   "id": "my-health-journal",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "orientation": "portrait",
   "lang": "en",
   "dir": "ltr",
   "background_color": "#F8FAF9",
-  "theme_color": "#FF8308",
-  "categories": [
-    "health",
-    "fitness",
-    "medical"
-  ],
-  "prefer_related_applications": false,
+  "theme_color": "#FFF9F3",
+  "categories": ["health", "medical"],
   "icons": [
-    {
-      "src": "app-logo.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "app-logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    {
-      "name": "Record BP",
-      "short_name": "Record",
-      "description": "Quickly record your blood pressure",
-      "url": "./?action=record",
-      "icons": [
-        {
-          "src": "app-logo.png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "View History",
-      "short_name": "History",
-      "description": "View your reading history",
-      "url": "./?action=history",
-      "icons": [
-        {
-          "src": "app-logo.png",
-          "sizes": "96x96"
-        }
-      ]
-    }
+    { "name": "Record a reading", "short_name": "Record", "url": "./?action=record", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "History", "short_name": "History", "url": "./?action=history", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

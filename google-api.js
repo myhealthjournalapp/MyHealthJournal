@@ -84,19 +84,20 @@ function persistGoogleDrive() {
 /* Worker client                                                       */
 /* ------------------------------------------------------------------ */
 
-async function mhjApi(action, payload = {}) {
+async function mhjApi(action, payload = {}, token = null) {
   const base = (window.MHJ_CONFIG?.workerBaseUrl || '').trim();
   if (!base) throw new Error('Worker URL is not configured.');
   const headers = { 'Content-Type': 'application/json' };
   try {
     const current = firebase.auth().currentUser;
-    if (current) headers.Authorization = `Bearer ${await current.getIdToken()}`;
-  } catch (_) { /* auth may not be ready yet; Worker does not require it */ }
+    if (token) headers.Authorization = `Bearer ${token}`;
+    else if (current) headers.Authorization = `Bearer ${await current.getIdToken()}`;
+  } catch (_) { /* not signed in: some actions work without it */ }
   const response = await fetch(base, {
     method: 'POST',
     headers,
     body: JSON.stringify({ action, ...payload }),
-    signal: AbortSignal.timeout(action === 'event' ? 15000 : 120000)
+    signal: AbortSignal.timeout(action === 'upload' ? 120000 : 30000)
   });
   const result = await response.json().catch(() => ({ error: 'The server returned an invalid response.' }));
   if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
@@ -170,11 +171,11 @@ async function initGoogleApi(interactive = false) {
 async function signInToGoogle() {
   try {
     await initGoogleApi(true);
-    showToast('Google Drive connected');
+    showToast('Google Drive connected.', 'success');
     return true;
   } catch (e) {
     console.error('Google connection:', e);
-    showToast(e.message);
+    showToast(/popup|closed|denied/i.test(e.message) ? 'Google Drive was not connected.' : e.message, 'error');
     return false;
   }
 }
@@ -366,89 +367,27 @@ async function archiveExport(content, kind, extension, mimeType, opts = {}) {
 /* Backup (full data) to Drive                                         */
 /* ------------------------------------------------------------------ */
 
-async function backupToDriveV2(automatic = false) {
+async function backupToDrive(automatic = false) {
+  if (!isUserSignedIn()) {
+    if (automatic) return false; // The Backup page shows that Google Drive needs to be connected.
+    if (!(await signInToGoogle())) return false;
+  }
+  if (!automatic) showToast('Saving your backup…');
   try {
-    if (!APP.user) throw new Error('Please sign in first.');
-    if (!isUserSignedIn()) {
-      if (automatic) {
-        // Skip silently once per session rather than spamming errors.
-        if (!backupToDriveV2._skipNotified) {
-          backupToDriveV2._skipNotified = true;
-          showToast('Automatic backup skipped — Google Drive is not connected.');
-        }
-        return false;
-      }
-      if (!(await signInToGoogle())) return false;
-    }
-    showToast('Saving backup…');
-    const result = await archiveExport(
-      JSON.stringify(buildBackupData(), null, 2),
-      'DATA',
-      'json',
-      'application/json',
-      { userCopy: true, automatic }
-    );
-
-    // Partial success: accept whichever Drive received the file.
-    if (!result.adminDrive && !result.userDrive) {
-      if (typeof sendEmailTemplate === 'function') {
-        sendEmailTemplate('BACKUP_FAILED', null, {
-          error: (result.userError || '') + ' | ' + (result.adminError || '')
-        });
-      }
-      throw new Error('Backup failed. Check your connection and Google Drive access, then retry.');
-    }
-
-    sendEmailTemplate(
-      automatic ? 'AUTO_BACKUP_COMPLETED' : 'FULL_DATA_BACKUP_CONFIRMATION',
-      null,
-      { readingsCount: APP.readings.length }
-    );
-
-    APP.lastAutoBackup = new Date().toISOString();
-    APP.settings.lastAutoBackup = APP.lastAutoBackup;
+    const result = await archiveExport(JSON.stringify(buildBackupData(), null, 2), 'DATA', 'json', 'application/json', { userCopy: true });
+    if (!result.userDrive) throw new Error(result.userError || 'Google Drive did not accept the file.');
+    sendEmailTemplate(automatic ? 'AUTO_BACKUP_COMPLETED' : 'FULL_DATA_BACKUP_CONFIRMATION', null, { readingsCount: APP.readings.length, savedTo: 'your Google Drive' });
+    APP.lastAutoBackup = APP.settings.lastAutoBackup = new Date().toISOString();
     saveData();
-
-    if (result.userDrive && result.adminDrive) {
-      showToast('Backup saved to both Drives');
-    } else if (result.userDrive) {
-      showToast('Backup saved to your Drive (Administrator copy failed — will retry later).');
-    } else {
-      showToast('Backup saved to Administrator Drive (your Drive copy failed).');
-    }
+    showToast('Backup saved to your Google Drive.', 'success');
     return true;
   } catch (e) {
     console.error('Backup:', e);
-    showToast(e.message);
+    sendEmailTemplate('BACKUP_FAILED', null, { error: 'Google Drive did not accept the backup.' });
+    showToast('The backup did not finish. Check your internet and Google Drive, then try again.', 'error');
     return false;
   }
 }
-
-/* ------------------------------------------------------------------ */
-/* Legacy stubs kept for API compatibility                             */
-/* ------------------------------------------------------------------ */
-
-async function sendEmailViaGmail() {
-  throw new Error('Use mhjApi("event") to send email.');
-}
-
-async function uploadPDFToDrive(blob) {
-  return archiveExport(blob, 'REPORT', 'pdf', 'application/pdf');
-}
-
-async function uploadCSVToDrive(content) {
-  return archiveExport(content, 'CSV', 'csv', 'text/csv');
-}
-
-async function uploadChangeLogsToDrive(logs) {
-  return archiveExport(JSON.stringify(logs), 'LOGS', 'json', 'application/json');
-}
-
-async function uploadEmailLogsToDrive(logs) {
-  return archiveExport(JSON.stringify(logs), 'EMAIL', 'json', 'application/json');
-}
-
-window.backupToDrive = backupToDriveV2;
 
 /* ------------------------------------------------------------------ */
 /* Medical Records upload                                              */
@@ -462,7 +401,7 @@ async function uploadMedicalRecord(blob, fileName) {
     // The caller (Medical Records button) is responsible for connecting
     // before opening the file picker. If we reach here without a token,
     // it means the caller flow was bypassed.
-    throw new Error('Google Drive is not connected. Tap Connect Google Drive in Settings first.');
+    throw new Error('Google Drive is not connected. Connect it first.');
   }
   const result = await archiveExport(blob, 'MEDICAL_RECORDS', 'pdf', 'application/pdf', { userCopy: true });
   if (!result.adminDrive && !result.userDrive) {

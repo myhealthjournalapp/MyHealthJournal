@@ -1,275 +1,144 @@
-/* Push notifications and the notification list.
+/* My Health Journal: the bell and phone notifications.
+   The server writes one entry to users/{uid}/notifications for every email it sends.
+   The app only reads that list, 10 at a time. Entries older than 7 days are deleted. */
+'use strict';
 
-   Setup (one time): Firebase console > Project settings > Cloud Messaging >
-   Web Push certificates > copy the "Key pair" and paste it into MHJ_VAPID_KEY.
-   Until that is done, the switch inside the list explains that notifications are not set up yet.
-
-   The bell opens a list of notifications. Every email the app sends is added to the list,
-   and so is every push message. The list shows 10 at a time (Load more for older ones),
-   and anything older than 7 days is deleted automatically. */
 const MHJ_VAPID_KEY = 'BPyO9hSiSGAHeGzrnGB3PWPbFIy37Mo2CcbpnZKwrZEBPpXiSz8UUP0QlqWvU5VSN6f08SzRJAo7GVE_Nf2B6uM';
-const MHJ_FEED_PAGE = 10;
-const MHJ_FEED_DAYS = 7;
-let mhjFeedCursor = null;
+const FEED_PAGE = 10, FEED_DAYS = 7;
+let feedCursor = null, stopUnread = null, unreadUid = null;
 
-function mhjPushAvailable() {
-  return !!MHJ_VAPID_KEY
-    && 'serviceWorker' in navigator
-    && 'PushManager' in window
-    && 'Notification' in window
-    && typeof firebase !== 'undefined'
-    && typeof firebase.messaging === 'function';
+const notifRef = () => userDoc(firebase.auth().currentUser.uid).collection('notifications');
+const feedStart = () => new Date(Date.now() - FEED_DAYS * 86400000).toISOString();
+const seenKey = () => 'mhj:bellSeen:' + unreadUid;
+
+/* ---------- Unread number, live ---------- */
+function mhjWatchBell() {
+  const uid = APP.isLoggedIn ? APP.user.uid : null;
+  if (uid === unreadUid) return;
+  stopUnread?.(); stopUnread = null; unreadUid = uid;
+  renderUnread(0);
+  if (!uid) return;
+  if (!localStorage.getItem(seenKey())) localStorage.setItem(seenKey(), new Date(Date.now() - 86400000).toISOString());
+  watchSince();
+  if (localStorage.getItem('mhj:pushWanted') === '1' && 'Notification' in window && Notification.permission === 'granted') enablePush().catch(e => console.warn('Push:', e.message));
 }
-
-function mhjPushEnabledHere() {
-  return !!localStorage.getItem('mhj:pushToken');
+function watchSince() {
+  stopUnread?.();
+  stopUnread = notifRef().where('createdAt', '>', localStorage.getItem(seenKey())).limit(10)
+    .onSnapshot(s => renderUnread(s.size), e => console.warn('Bell:', e.message));
 }
-
-function mhjRenderBell() {
-  const btn = document.getElementById('notifBellBtn');
-  if (!btn) return;
-  const on = mhjPushEnabledHere();
-  btn.title = on ? 'Notifications: on for this device' : 'Notifications';
-  mhjRenderNotifToggle();
-}
-
-function mhjRenderNotifToggle() {
-  const btn = document.getElementById('notifToggleBtn');
-  const status = document.getElementById('notifToggleStatus');
-  if (!btn) return;
-  const on = mhjPushEnabledHere();
-  btn.textContent = on ? 'Turn off on this device' : 'Turn on on this device';
-  if (status) status.textContent = on
-    ? 'Push alerts are on for this device.'
-    : 'Push alerts are off for this device. The list below still records your emails.';
-}
-
-async function mhjEnablePush() {
-  if (!MHJ_VAPID_KEY) throw Error('Notifications are not set up yet.');
-  if (!mhjPushAvailable()) throw Error('This browser cannot show notifications.');
-  const uid = firebase.auth().currentUser?.uid;
-  if (!uid) throw Error('Sign in first.');
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw Error('Notifications are blocked. Allow them in your browser settings.');
-  const registration = await navigator.serviceWorker.ready;
-  const token = await firebase.messaging().getToken({ vapidKey: MHJ_VAPID_KEY, serviceWorkerRegistration: registration });
-  if (!token) throw Error('Could not turn on notifications. Please try again.');
-  await firebase.firestore().collection('users').doc(uid).collection('fcmTokens').doc(token)
-    .set({ createdAt: new Date().toISOString(), userAgent: navigator.userAgent.slice(0, 120) });
-  localStorage.setItem('mhj:pushToken', token);
-  mhjRenderBell();
-  return token;
-}
-
-async function mhjDisablePush() {
-  const token = localStorage.getItem('mhj:pushToken');
-  const uid = firebase.auth().currentUser?.uid;
-  if (token && uid) {
-    await firebase.firestore().collection('users').doc(uid).collection('fcmTokens').doc(token).delete().catch(() => {});
-  }
-  if (token && mhjPushAvailable()) {
-    try { await firebase.messaging().deleteToken(token); } catch (e) { console.warn('Delete push token:', e); }
-  }
-  localStorage.removeItem('mhj:pushToken');
-  mhjRenderBell();
-}
-
-/* Unread notification count. Stored in the browser cache so the service worker
-   (background pushes) and the page (open app) share one number. */
-const MHJ_NOTIFY_CACHE = 'mhj-notify';
-const MHJ_NOTIFY_KEY = '/unread-count';
-const MHJ_PENDING_KEY = '/pending';
-
-async function mhjGetUnread() {
-  try {
-    if (!('caches' in window)) return 0;
-    const cache = await caches.open(MHJ_NOTIFY_CACHE);
-    const res = await cache.match(MHJ_NOTIFY_KEY);
-    return res ? (parseInt(await res.text(), 10) || 0) : 0;
-  } catch (e) { return 0; }
-}
-
-async function mhjSetUnread(n) {
-  try {
-    if (!('caches' in window)) return;
-    const cache = await caches.open(MHJ_NOTIFY_CACHE);
-    await cache.put(MHJ_NOTIFY_KEY, new Response(String(n)));
-  } catch (e) { console.warn('Unread count:', e); }
-  mhjRenderBadge(n);
-}
-
-function mhjRenderBadge(n) {
-  const badge = document.getElementById('bellBadge');
+function renderUnread(n) {
+  const badge = $id('bellBadge'), bell = $id('bellBtn');
   if (!badge) return;
+  if (n && badge.hidden) { bell.classList.remove('swing'); void bell.offsetWidth; bell.classList.add('swing'); }
   badge.hidden = !n;
-  badge.textContent = n > 9 ? '10+' : String(n || '');
-  const bell = document.getElementById('notifBellBtn');
-  if (bell) bell.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications');
+  badge.textContent = n > 9 ? '9+' : String(n || '');
+  bell.setAttribute('aria-label', n ? `Notifications, ${n > 9 ? 'more than 9' : n} new` : 'Notifications');
 }
 
-async function mhjBumpUnread() {
-  mhjSetUnread((await mhjGetUnread()) + 1);
+/* Only used when the server could not be reached, so it could not write the entry itself. */
+window.mhjAddNotification = async (title, body, template) => {
+  if (!firebase.auth().currentUser || !APP.isLoggedIn) return;
+  try { await notifRef().add({ title: String(title).slice(0, 160), body: String(body).slice(0, 400), template: template || '', createdAt: new Date().toISOString() }); }
+  catch (e) { console.warn('Bell entry:', e.message); }
+};
+
+/* ---------- The list ---------- */
+const NOTIF_ICONS = [[/PASSWORD|PSWD|PIN|LOGIN|LOGOUT|DEVICE|SECURITY|SUSPICIOUS|BACKUP_CODES|RECOVERED|OTP|TWO_FA/, 'shield'], [/READING_REMINDER/, 'clock'], [/READING|SYNC|JOURNAL/, 'pulse'], [/SUMMARY/, 'trends'], [/MEDICAL|EXPORT|LOGS|IMPORTED/, 'file'], [/BACKUP|DRIVE/, 'cloud'], [/PROFILE|EMAIL|WELCOME|ACCOUNT/, 'user']];
+const notifIcon = t => NOTIF_ICONS.find(([re]) => re.test(t || ''))?.[1] || 'bell';
+
+function ago(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (!Number.isFinite(min)) return '';
+  if (min < 1) return 'Now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.round(min / 60)} h ago`;
+  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
-/* ---------- Notification list (stored per account in Firestore) ---------- */
-
-function mhjUid() {
-  return firebase.auth().currentUser?.uid || null;
+async function loadFeed(reset) {
+  const list = $id('notifList'), more = $id('notifMore');
+  if (reset) { feedCursor = null; list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'; }
+  const seen = list.dataset.seen || '';
+  let query = notifRef().where('createdAt', '>=', feedStart()).orderBy('createdAt', 'desc').limit(FEED_PAGE);
+  if (feedCursor) query = query.startAfter(feedCursor);
+  const snap = await query.get();
+  if (reset) list.innerHTML = '';
+  if (reset && snap.empty) { list.innerHTML = emptyState('bell', 'No notifications', 'Every email from the app also appears here for 7 days.'); }
+  list.insertAdjacentHTML('beforeend', snap.docs.map((d, i) => {
+    const n = d.data();
+    return `<article class="notif${n.createdAt > seen ? ' is-new' : ''}" style="--i:${Math.min(i, 7)}"><span class="row-icon">${icon(notifIcon(n.template))}</span><div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><time datetime="${esc(n.createdAt)}">${esc(ago(n.createdAt))}</time></div></article>`;
+  }).join(''));
+  feedCursor = snap.docs.at(-1) || feedCursor;
+  more.hidden = snap.size < FEED_PAGE;
 }
 
-function mhjNotifRef() {
-  return firebase.firestore().collection('users').doc(mhjUid()).collection('notifications');
-}
-
-function mhjCutoffIso() {
-  return new Date(Date.now() - MHJ_FEED_DAYS * 24 * 60 * 60 * 1000).toISOString();
-}
-
-// Records one notification in the list and adds it to the unread count.
-async function mhjAddNotification(title, body = '') {
-  if (!mhjUid()) return;
-  try {
-    await mhjNotifRef().add({
-      title: String(title || 'Notification').slice(0, 160),
-      body: String(body || '').slice(0, 400),
-      createdAt: new Date().toISOString()
-    });
-    mhjBumpUnread();
-  } catch (e) { console.warn('Save notification:', e); }
-}
-
-// Moves notifications that the service worker stored while the app was closed into the list.
-async function mhjFlushPending() {
-  if (!mhjUid() || !('caches' in window)) return;
-  try {
-    const cache = await caches.open(MHJ_NOTIFY_CACHE);
-    const res = await cache.match(MHJ_PENDING_KEY);
-    if (!res) return;
-    const items = await res.json();
-    await cache.delete(MHJ_PENDING_KEY);
-    for (const item of items) {
-      await mhjNotifRef().add({
-        title: String(item.title || 'Notification').slice(0, 160),
-        body: String(item.body || '').slice(0, 400),
-        createdAt: item.createdAt || new Date().toISOString()
-      });
-    }
-  } catch (e) { console.warn('Pending notifications:', e); }
-}
-
-// Deletes notifications older than 7 days.
-async function mhjPruneOld() {
-  if (!mhjUid()) return;
-  const snap = await mhjNotifRef().where('createdAt', '<', mhjCutoffIso()).limit(200).get();
+async function pruneFeed() {
+  const snap = await notifRef().where('createdAt', '<', feedStart()).limit(200).get();
   if (snap.empty) return;
-  const batch = firebase.firestore().batch();
+  const batch = db().batch();
   snap.docs.forEach(d => batch.delete(d.ref));
   await batch.commit();
 }
 
-function mhjNotifRow(data) {
-  const row = document.createElement('div');
-  row.className = 'notif-item';
-  const title = document.createElement('strong');
-  title.textContent = data.title || 'Notification';
-  row.appendChild(title);
-  if (data.body) {
-    const body = document.createElement('span');
-    body.textContent = data.body;
-    row.appendChild(body);
-  }
-  const time = document.createElement('time');
-  const when = new Date(data.createdAt);
-  time.textContent = isNaN(when) ? '' : when.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-  row.appendChild(time);
-  return row;
-}
-
-// Loads one page (10) of notifications. Pass reset=true to start again from the newest.
-async function mhjLoadFeed(reset) {
-  const list = document.getElementById('notifList');
-  const more = document.getElementById('notifMoreBtn');
-  if (!list || !mhjUid()) return;
-  if (reset) {
-    mhjFeedCursor = null;
-    list.innerHTML = '<p class="notif-empty">Loading…</p>';
-  }
-  let query = mhjNotifRef()
-    .where('createdAt', '>=', mhjCutoffIso())
-    .orderBy('createdAt', 'desc')
-    .limit(MHJ_FEED_PAGE);
-  if (mhjFeedCursor) query = query.startAfter(mhjFeedCursor);
-  const snap = await query.get();
-  if (reset) list.innerHTML = '';
-  if (reset && snap.empty) {
-    list.innerHTML = '<p class="notif-empty">No notifications in the last 7 days.</p>';
-  }
-  snap.docs.forEach(d => list.appendChild(mhjNotifRow(d.data())));
-  if (!snap.empty) mhjFeedCursor = snap.docs[snap.docs.length - 1];
-  if (more) more.hidden = snap.size < MHJ_FEED_PAGE;
-}
-
-function mhjCloseNotifications() {
-  document.getElementById('notifModal')?.classList.remove('open');
-}
-
-// Opening the bell marks everything as seen, then shows the newest notifications.
-async function mhjOpenNotifications() {
-  document.getElementById('notifModal')?.classList.add('open');
-  mhjSetUnread(0);
-  mhjRenderNotifToggle();
+async function mhjOpenFeed() {
+  const list = $id('notifList');
+  list.dataset.seen = localStorage.getItem(seenKey()) || '';
+  renderPushSwitch();
   try {
-    await mhjFlushPending();
-    await mhjPruneOld();
-    await mhjLoadFeed(true);
+    await loadFeed(true);
+    localStorage.setItem(seenKey(), new Date().toISOString());
+    renderUnread(0);
+    watchSince();
+    pruneFeed().catch(() => {});
   } catch (e) {
-    console.error('Notifications list:', e);
-    const list = document.getElementById('notifList');
-    if (list) list.innerHTML = '<p class="notif-empty">Could not load notifications. Check your connection and try again.</p>';
+    console.error('Bell list:', e);
+    list.innerHTML = emptyState('bell', 'We could not load this list', 'Check your internet and open it again.');
   }
 }
+
+/* ---------- Notifications on this phone ---------- */
+const pushAvailable = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && typeof firebase.messaging === 'function';
+const pushOn = () => !!localStorage.getItem('mhj:pushToken');
+
+function renderPushSwitch() {
+  const el = $id('pushSwitch');
+  if (!el) return;
+  el.setAttribute('aria-checked', String(pushOn()));
+  $id('pushHelp').textContent = !pushAvailable() ? 'This browser cannot show notifications. On iPhone, add the app to your Home Screen first.'
+    : Notification.permission === 'denied' ? 'Blocked in your browser. Allow notifications for this site in the browser settings.'
+    : pushOn() ? 'On for this phone.' : 'Get the same messages on this phone, also when the app is closed.';
+}
+
+async function enablePush() {
+  if (!pushAvailable()) throw Error('This browser cannot show notifications.');
+  if (await Notification.requestPermission() !== 'granted') throw Error('Notifications are blocked. Allow them in your browser settings.');
+  const token = await firebase.messaging().getToken({ vapidKey: MHJ_VAPID_KEY, serviceWorkerRegistration: await navigator.serviceWorker.ready });
+  if (!token) throw Error('Notifications could not be turned on. Please try again.');
+  await userDoc(firebase.auth().currentUser.uid).collection('fcmTokens').doc(token).set({ createdAt: new Date().toISOString(), userAgent: navigator.userAgent.slice(0, 120) });
+  localStorage.setItem('mhj:pushToken', token);
+  localStorage.setItem('mhj:pushWanted', '1');
+}
+
+async function disablePush() {
+  const token = localStorage.getItem('mhj:pushToken'), uid = firebase.auth().currentUser?.uid;
+  localStorage.removeItem('mhj:pushToken');
+  if (token && uid) await userDoc(uid).collection('fcmTokens').doc(token).delete().catch(() => {});
+  if (token && pushAvailable()) await firebase.messaging().deleteToken().catch(() => {});
+}
+
+// Logging out stops messages about this account on this phone. The choice is remembered for the next login.
+window.mhjForgetPush = () => { disablePush().catch(() => {}); };
 
 function mhjInitPush() {
-  mhjRenderBell();
-  mhjGetUnread().then(mhjRenderBadge);
-
-  document.getElementById('notifBellBtn')?.addEventListener('click', mhjOpenNotifications);
-  document.getElementById('closeNotifModal')?.addEventListener('click', mhjCloseNotifications);
-  document.getElementById('notifMoreBtn')?.addEventListener('click', () => {
-    mhjLoadFeed(false).catch(e => showToast(e.message));
-  });
-  document.getElementById('notifToggleBtn')?.addEventListener('click', async () => {
+  $id('notifMore').addEventListener('click', e => busy(e.currentTarget, () => loadFeed(false)));
+  $id('pushSwitch').addEventListener('click', e => busy(e.currentTarget, async () => {
     try {
-      if (mhjPushEnabledHere()) {
-        await mhjDisablePush();
-        showToast('Notifications turned off on this device.');
-      } else {
-        await mhjEnablePush();
-        showToast('Notifications turned on for this device.');
-      }
-    } catch (e) {
-      console.error('Notifications:', e);
-      showToast(e.message);
-    }
-    mhjRenderNotifToggle();
-  });
-
-  if (mhjPushAvailable()) {
-    try {
-      // Messages that arrive while the app is open are shown as a toast and added to the list.
-      firebase.messaging().onMessage(async payload => {
-        const title = payload.notification?.title || 'New notification';
-        const body = payload.notification?.body || '';
-        showToast(title);
-        mhjAddNotification(title, body);
-        // Browsers hide the system notification while the app is open, so show it here too.
-        try {
-          if (Notification.permission === 'granted' && navigator.serviceWorker) {
-            const reg = await navigator.serviceWorker.ready;
-            await reg.showNotification(title, { body, icon: 'app-logo.png', badge: 'app-logo.png', tag: 'mhj-' + Date.now() });
-          }
-        } catch (e) { console.warn('Show notification:', e); }
-      });
-    } catch (e) { console.warn('Push listener:', e); }
+      if (pushOn()) { await disablePush(); localStorage.removeItem('mhj:pushWanted'); } else await enablePush();
+    } finally { renderPushSwitch(); }
+  }));
+  if (pushAvailable()) {
+    try { firebase.messaging().onMessage(p => { if (!APP.locked) showToast(p.notification?.title || 'New notification', 'info'); }); }
+    catch (e) { console.warn('Push:', e.message); }
   }
 }

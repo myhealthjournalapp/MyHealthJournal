@@ -44,7 +44,7 @@ window.mhjAddNotification = async (title, body, template) => {
 };
 
 /* ---------- The list ---------- */
-const NOTIF_ICONS = [[/PASSWORD|PSWD|PIN|LOGIN|LOGOUT|DEVICE|SECURITY|SUSPICIOUS|BACKUP_CODES|RECOVERED|OTP|TWO_FA/, 'shield'], [/READING_REMINDER/, 'clock'], [/READING|SYNC|JOURNAL/, 'pulse'], [/SUMMARY/, 'trends'], [/MEDICAL|EXPORT|LOGS|IMPORTED/, 'file'], [/BACKUP|DRIVE/, 'cloud'], [/PROFILE|EMAIL|WELCOME|ACCOUNT/, 'user']];
+const NOTIF_ICONS = [[/PASSWORD|PSWD|PIN|LOGIN|LOGOUT|DEVICE|SECURITY|SUSPICIOUS|FINGERPRINT|BACKUP_CODE|RECOVERED|OTP|TWO_FA/, 'shield'], [/READING_REMINDER/, 'clock'], [/^PULSE_/, 'beat'], [/^GLUCOSE_/, 'drop'], [/^BP_/, 'cuff'], [/READING|SYNC|JOURNAL/, 'list'], [/SUMMARY/, 'trends'], [/MEDICAL|EXPORT|LOGS|IMPORTED|_READY/, 'file'], [/BACKUP|DRIVE/, 'cloud'], [/EMAIL/, 'mail'], [/PHONE/, 'phone'], [/PHOTO/, 'camera'], [/ADDRESS/, 'pin'], [/EMERGENCY/, 'heart'], [/BLOOD/, 'drop'], [/NOTES/, 'note'], [/PROFILE|NAME|BIRTH|GENDER|WELCOME|ACCOUNT|LOCAL_DATA/, 'profile']];
 const notifIcon = t => NOTIF_ICONS.find(([re]) => re.test(t || ''))?.[1] || 'bell';
 
 function ago(iso) {
@@ -64,7 +64,7 @@ async function loadFeed(reset) {
   if (feedCursor) query = query.startAfter(feedCursor);
   const snap = await query.get();
   if (reset) list.innerHTML = '';
-  if (reset && snap.empty) { list.innerHTML = emptyState('bell', 'No notifications', 'Every email from the app also appears here for 7 days.'); }
+  if (reset && snap.empty) { list.innerHTML = emptyState('bell', 'No Notifications Yet', 'Every email from the app also appears here for 7 days.'); }
   list.insertAdjacentHTML('beforeend', snap.docs.map((d, i) => {
     const n = d.data();
     return `<article class="notif${n.createdAt > seen ? ' is-new' : ''}" style="--i:${Math.min(i, 7)}"><span class="row-icon">${icon(notifIcon(n.template))}</span><div><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><time datetime="${esc(n.createdAt)}">${esc(ago(n.createdAt))}</time></div></article>`;

@@ -3,14 +3,14 @@
 <li><strong>Blood Pressure Tracking:</strong> Record your BP and see its category at once (Hypotension, Normal, Elevated, Stage 1, Stage 2, Hypertensive Crisis), based on American Heart Association categories.</li>
 <li><strong>Blood Glucose Tracking:</strong> Log fasting, pre-meal, post-meal, bedtime, and random glucose readings with per-category classification, in mg/dL or mmol/L.</li>
 <li><strong>Pulse Tracking:</strong> Record your resting pulse in beats per minute alongside each blood pressure reading, or on its own, to see how your heart rate changes over time.</li>
-<li><strong>Recordings per Day:</strong> See how many times you recorded BP, glucose and pulse on each of the last 7 days.</li>
-<li><strong>Measurement Score:</strong> Track logging consistency per metric (BP, pulse, and each glucose category).</li>
+<li><strong>Summary:</strong> See your average, highest and lowest for Today or the Last 7 Days, and how often you recorded on each day.</li>
+<li><strong>Measurement Score:</strong> See how regularly you record BP, Pulse, Fasting and Post-Meal glucose.</li>
 <li><strong>Contextual Tags:</strong> Optionally attach tags (symptoms, position, arm, medicine, meals, activity, recent intake) and a note to each reading.</li>
 <li><strong>Visual Analytics:</strong> Track health trends across custom date ranges with individual charts, or all of them on one page.</li>
 <li><strong>Doctor-Ready Exports:</strong> Generate formatted PDF summary reports or CSV data sheets.</li>
 <li><strong>Medical Records:</strong> Store prescriptions and test reports as PDFs in your Drive and the Administrator's Drive.</li>
 <li><strong>Multi-User Support:</strong> Several people can use their own accounts on the same phone.</li>
-<li><strong>App Security:</strong> The app locks 1 hour after your last PIN or password. Your PIN or password opens it again.</li>
+<li><strong>App Security:</strong> The app locks 1 hour after your last PIN or password. Your PIN, your password or, on phones that have it, your fingerprint opens it again. Your fingerprint stays in your phone.</li>
 <li><strong>Push Notifications &amp; Bell:</strong> Tap the bell at the top to read your notifications and to turn push notifications on or off on this phone. The bell shows how many are new.</li>
 <li><strong>Profile Picture:</strong> Upload a photo, choose a portrait, or use your initials. Your picture shows on every signed-in device.</li>
 <li><strong>Backup Code:</strong> Make, view and download a secure backup code for account recovery.</li>
@@ -22,7 +22,7 @@
 <div class="card prose"><h2>Good to know about glucose</h2><p>Conversion: mg/dL ÷ 18 = mmol/L, and mmol/L × 18 = mg/dL.</p><p>Each category is summarized separately because target ranges differ. Averages, highs, and lows are never combined across categories.</p><p>Reference values in mmol/L are rounded; classification uses the unrounded mg/dL value. Pre-meal 70–79 mg/dL is shown as Below Target.</p></div></section>
 
 <section class="card prose" id="ab-score"><h2>Measurement Score</h2>
-<p>It compares how often you record with this target: BP and pulse 3 times a day, pre-meal and post-meal glucose 3 times a day, and fasting, bedtime and random glucose once a day. It measures your recording habit, not your health.</p>
+<p>It compares how often you record with this target for each day: BP 3 times, Pulse 3 times, Fasting glucose once and Post-Meal glucose 3 times. Pre-Meal, Bedtime and Random are optional and do not change the score. It measures your recording habit, not your health.</p>
 <table class="plain"><thead><tr><th>Score</th><th>Level</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>≥ 90%</td><td><span class="pill tone-good">Excellent</span></td><td>Optimal log quality</td></tr>
 <tr><td>80–89%</td><td><span class="pill tone-good">Good</span></td><td>Strong logging consistency</td></tr>
@@ -38,8 +38,9 @@
 <li><strong>Backups &amp; Storage:</strong>
 <ul>
 <li><strong>Cloud storage:</strong> Your data syncs to the app's secure cloud database.</li>
-<li><strong>Downloads:</strong> While your Google Drive is connected, downloaded exports are uploaded to both Drives. A failed upload is reported and can be retried.</li>
-<li><strong>Restoring Data:</strong> Open <em>Profile → Backup &amp; Exports → Import a backup file</em>.</li>
+<li><strong>Downloads:</strong> While your Google Drive is connected, each file you make is also saved there. A failed upload is reported and can be retried.</li>
+<li><strong>Administrator's copy:</strong> Once a day, one copy of your journal is saved in the Administrator's Drive. It replaces the copy of the day before.</li>
+<li><strong>Restoring Data:</strong> Open <em>Profile → Backup &amp; Exports → Import a Backup File</em>.</li>
 </ul></li>
 <li><strong>Security Updates:</strong> To change your PIN or password, you enter your current password. If you forgot it, the app sends a 6-digit code to your email, or you use your backup code.</li>
 </ol>
@@ -50,19 +51,19 @@
 <p>The bar at the bottom has <strong>Home</strong>, <strong>History</strong>, <strong>Trends</strong> and <strong>Profile</strong>, with the orange <strong>+</strong> in the middle to record a new measurement. The bell at the top opens your notifications.</p>
 <h3>1. Home</h3><p>Your daily dashboard. It shows:</p>
 <ul>
-<li><strong>Latest readings:</strong> Blood Pressure and Blood Glucose in two equal cards, then Pulse, each with its classification.</li>
-<li><strong>Today:</strong> Morning, Afternoon and Evening, and for each metric the number of readings, Average, Highest and Lowest. Glucose is split into its categories (Fasting, Pre Meal, Post Meal, Bedtime, Random).</li>
-<li><strong>Today's readings:</strong> every reading you have logged today.</li>
-<li><strong>Recordings per day:</strong> how many times you recorded BP, glucose and pulse on each of the last 7 days.</li>
-<li><strong>7-day charts</strong> for blood pressure and blood glucose.</li>
+<li><strong>Latest readings:</strong> Blood Pressure, Blood Glucose and Pulse, each with its range, a small line of your last readings, and See Trends.</li>
+<li><strong>Summary:</strong> choose Today or Last 7 Days, then BP, Glucose or Pulse. You see the Average, Highest, Lowest and number of readings. Glucose is shown for one timing at a time (Fasting, Pre-Meal, Post-Meal, Bedtime, Random).</li>
+<li><strong>Morning, Afternoon and Evening:</strong> what you have done today, and what is still open.</li>
+<li><strong>Readings on each day:</strong> shown when you choose Last 7 Days.</li>
+<li><strong>Measurement Score:</strong> tap it to open the details.</li>
 </ul>
-<p>Use <strong>Record measurement</strong>, or the orange <strong>+</strong>, to log a new reading at any time.</p>
+<p>Use <strong>Record Measurement</strong>, or the orange <strong>+</strong>, to log a new reading at any time.</p>
 <h3>2. History</h3><p>A complete list of every reading you have ever logged.</p>
-<p><strong>Date filters:</strong> Today, 2, 3, 7, 14, 30, 60, 90 or 180 days, or a Custom range (choose any From and To dates).</p>
+<p><strong>Date filters:</strong> Today, 2, 3 or 7 Days. Tap <strong>More</strong> for 14, 30, 60, 90 or 180 Days, or Custom Dates. You can also show only BP + Pulse, or only Glucose.</p>
 <ul>
 <li><strong>View:</strong> tap any reading to open its full detail: date, time, position, arm, medicine, meal, activity, intake, symptoms, and notes.</li>
 <li><strong>Edit:</strong> tap <strong>Edit</strong> inside the reading to correct values, unit, category, or time. The app keeps a record of every change.</li>
-<li><strong>Delete:</strong> tap <strong>Delete</strong> inside the reading. You can tap Undo for a few seconds.</li>
+<li><strong>Delete:</strong> tap <strong>Delete</strong> inside the reading. The app asks first. After that, you can tap Undo for a few seconds.</li>
 <li><strong>Several at once:</strong> tap <strong>Select</strong>, choose readings, then Export or Delete them.</li>
 </ul>
 <h3>3. Trends</h3><p>Visual analysis of your readings over time, with the same date filters as History.</p>
@@ -72,49 +73,51 @@
 <li><strong>Pulse:</strong> pulse line over time.</li>
 <li><strong>All:</strong> every chart on one page.</li>
 </ul>
-<p>Each chart shows Average, Highest, Lowest, number of readings, days recorded and Measurement Score, how many readings fall in each category, and a table of the numbers.</p>
-<h3>4. Profile</h3><p>Your picture and personal details, and everything you can set: Personal details, Security, Emails &amp; Reminders, Backup &amp; Exports, Medical records, Activity log, Reading ranges, About, and Log out.</p>
+<p>Below each chart you find the Numbers (Average, Highest, Lowest, Measurement Score), the Ranges (how many readings fall in each one) and the Readings. <strong>See All</strong> opens the same dates in History.</p>
+<h3>4. Profile</h3><p>Your picture and your details in four groups: Contact, Personal, Address &amp; Emergency, and Health Notes. Tap the pencil to change a group. Changes are saved by themselves. Below: Security, Emails &amp; Reminders, Backup &amp; Exports, Medical Records, Activity Log, Reading Ranges, About, and Log Out.</p>
 <h3>5. Medical Records</h3><p>Store prescriptions, test reports, and other medical documents as PDFs (up to 10 MB each). Every file is uploaded to <strong>your own Google Drive</strong> and a copy is saved in the <strong>Administrator's Drive</strong>.</p>
 <h3>6. Multi-Device Sync</h3><p>You can sign in on several devices with the same account. When you add, update, or delete a reading on one device, the change appears on your other signed-in devices.</p>
 <p><strong>What syncs automatically:</strong></p>
 <ul><li>All blood pressure, blood glucose, and pulse readings</li><li>Your profile (name, phone, address, and other fields)</li><li>App settings (backup schedule, email preferences)</li><li>The list of your medical records</li><li>Email logs</li></ul>
 <p><strong>What stays on one device:</strong></p>
-<ul><li>Your PIN</li><li>Viewing your backup code (only on the phone where you made it)</li><li>Your Google Drive connection. Google ends it after 1 hour, then you connect again.</li></ul>
+<ul><li>Your PIN and fingerprint</li><li>Viewing your backup code (only on the phone where you made it)</li><li>Your Google Drive connection. Google ends it after 1 hour, then you connect again.</li></ul>
 <h3>7. Offline use</h3><p>If a device loses internet, you can still record. Changes are kept on the phone and sent when the connection returns.</p></section>
 
 <section class="card prose" id="ab-preferences"><h2>How to Change Your Preferences</h2><p>Every setting in the app, and exactly where to find it.</p>
 <table class="plain where"><thead><tr><th>What you want to change</th><th>Where to do it</th></tr></thead><tbody>
 <tr class="group"><th colspan="2">Profile</th></tr>
-<tr><td>Full name, phone, date of birth, gender, address, blood group, emergency contact, notes</td><td>Profile → Personal details</td></tr>
-<tr><td>Primary email or recovery email</td><td>Profile → Personal details</td></tr>
-<tr><td>Confirm your primary or recovery email</td><td>Profile → Personal details → Confirm this email</td></tr>
+<tr><td>Phone, primary email or recovery email</td><td>Profile → Contact → pencil</td></tr>
+<tr><td>Full name, date of birth, gender</td><td>Profile → Personal → pencil</td></tr>
+<tr><td>Address, emergency contact, blood group, notes</td><td>Profile → Address &amp; Emergency, or Health Notes → pencil</td></tr>
+<tr><td>Verify your primary or recovery email</td><td>Profile → tap the grey sign next to the email. It turns orange.</td></tr>
 <tr><td>Profile picture</td><td>Profile → tap your picture</td></tr>
 <tr class="group"><th colspan="2">Security</th></tr>
 <tr><td>Turn the PIN on or off</td><td>Profile → Security → Open with PIN</td></tr>
 <tr><td>Change your 5-digit PIN</td><td>Profile → Security → Change PIN</td></tr>
-<tr><td>Change your account password</td><td>Profile → Security → Change password</td></tr>
-<tr><td>Make, view or download your backup code</td><td>Profile → Security → Backup code</td></tr>
+<tr><td>Turn your fingerprint on or off</td><td>Profile → Security → Open with Fingerprint</td></tr>
+<tr><td>Change your account password</td><td>Profile → Security → Change Password</td></tr>
+<tr><td>Make, view or download your backup code</td><td>Profile → Security → Backup Code</td></tr>
 <tr class="group"><th colspan="2">Google Drive &amp; Backups</th></tr>
 <tr><td>Connect or disconnect Google Drive, and see which account is connected</td><td>Profile → Backup &amp; Exports → Google Drive</td></tr>
-<tr><td>Turn automatic backup on or off</td><td>Profile → Backup &amp; Exports → Automatic backup</td></tr>
-<tr><td>Change how often it runs (1, 3, 7, 14, 30, 60, 90, 180 days, or Custom)</td><td>Profile → Backup &amp; Exports → How often</td></tr>
-<tr><td>Run a backup immediately</td><td>Profile → Backup &amp; Exports → Back up now</td></tr>
-<tr><td>Download a backup file</td><td>Profile → Backup &amp; Exports → Backup file</td></tr>
-<tr><td>Export readings as PDF or CSV</td><td>Profile → Backup &amp; Exports → PDF report or CSV file</td></tr>
-<tr><td>Import a backup file</td><td>Profile → Backup &amp; Exports → Import a backup file</td></tr>
+<tr><td>Turn automatic backup on or off</td><td>Profile → Backup &amp; Exports → Automatic Backup</td></tr>
+<tr><td>Change how often it runs (1, 3, 7, 14, 30, 60, 90, 180 days, or Custom)</td><td>Profile → Backup &amp; Exports → How Often</td></tr>
+<tr><td>Run a backup immediately</td><td>Profile → Backup &amp; Exports → Back Up Now</td></tr>
+<tr><td>Download a backup file</td><td>Profile → Backup &amp; Exports → Backup File</td></tr>
+<tr><td>Export readings as PDF or CSV</td><td>Profile → Backup &amp; Exports → PDF Report or CSV File</td></tr>
+<tr><td>Import a Backup File</td><td>Profile → Backup &amp; Exports → Import a Backup File</td></tr>
 <tr class="group"><th colspan="2">Medical Records</th></tr>
-<tr><td>Add, open or remove a medical record</td><td>Profile → Medical records</td></tr>
+<tr><td>Add, open or remove a medical record</td><td>Profile → Medical Records</td></tr>
 <tr class="group"><th colspan="2">Emails &amp; Notifications</th></tr>
-<tr><td>Reading reminders</td><td>Profile → Emails &amp; Reminders → Reading reminders</td></tr>
+<tr><td>Reading reminders</td><td>Profile → Emails &amp; Reminders → Reading Reminders</td></tr>
 <tr><td>Daily, weekly, fortnightly or monthly summary</td><td>Profile → Emails &amp; Reminders</td></tr>
-<tr><td>Push notifications</td><td>Tap the bell → Notifications on this phone</td></tr>
-<tr><td>See which emails were sent, and download the change logs</td><td>Profile → Activity log</td></tr>
+<tr><td>Push notifications</td><td>Tap the bell → Notifications on This Phone</td></tr>
+<tr><td>See which emails were sent, and download the change logs</td><td>Profile → Activity Log</td></tr>
 <tr class="group"><th colspan="2">Privacy &amp; Data</th></tr>
-<tr><td>Remove this account from this phone only</td><td>Profile → Delete or clear data → Remove from this phone</td></tr>
-<tr><td>Delete all readings but keep the account</td><td>Profile → Delete or clear data → Delete all readings</td></tr>
-<tr><td>Permanently delete your account and all data</td><td>Profile → Delete or clear data → Delete account</td></tr>
+<tr><td>Remove this account from this phone only</td><td>Profile → Delete or Clear Data → Remove from This Phone</td></tr>
+<tr><td>Delete all readings but keep the account</td><td>Profile → Delete or Clear Data → Delete all readings</td></tr>
+<tr><td>Permanently delete your account and all data</td><td>Profile → Delete or Clear Data → Delete account</td></tr>
 <tr class="group"><th colspan="2">Readings</th></tr>
-<tr><td>Add a new reading</td><td>Home → Record measurement, or the orange <strong>+</strong></td></tr>
+<tr><td>Add a new reading</td><td>Home → Record Measurement, or the orange <strong>+</strong></td></tr>
 <tr><td>Edit or delete a reading</td><td>History → tap the reading → Edit or Delete</td></tr>
 <tr><td>Delete or export several readings</td><td>History → Select</td></tr>
 <tr><td>Filter readings by date</td><td>History → the dates at the top</td></tr>

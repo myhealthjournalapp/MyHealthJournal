@@ -17,7 +17,7 @@
   const TONES = {
     good:   { text: '#166534', bg: '#DCFCE7' },
     watch:  { text: '#854D0E', bg: '#FEF3C7' },
-    raised: { text: '#9A3412', bg: '#FFEDD5' },
+    raised: { text: '#6B3F00', bg: '#FFEDD5' },
     high:   { text: '#991B1B', bg: '#FEE2E2' },
     severe: { text: '#FFFFFF', bg: '#7F1D1D' },
     low:    { text: '#1E40AF', bg: '#DBEAFE' },
@@ -61,7 +61,7 @@
   };
 
   const GLUCOSE_CATEGORIES = ['fasting', 'pre_meal', 'post_meal', 'bedtime', 'random'];
-  const GLUCOSE_LABELS = { fasting: 'Fasting', pre_meal: 'Pre Meal', post_meal: 'Post Meal', bedtime: 'Bedtime', random: 'Random' };
+  const GLUCOSE_LABELS = { fasting: 'Fasting', pre_meal: 'Pre-Meal', post_meal: 'Post-Meal', bedtime: 'Bedtime', random: 'Random' };
   const GLUCOSE_COLORS = { fasting: '#2563EB', pre_meal: '#0D9488', post_meal: '#EA580C', bedtime: '#9333EA', random: '#64748B' };
 
   // The healthy band drawn behind each chart, in mg/dL.
@@ -115,28 +115,28 @@
   const textColor = status => (status.tone === 'severe' ? '#7F1D1D' : TONES[status.tone].text);
 
   // Shown on the "Reading ranges" page. [label, tone, range]
-  const LOW_ROWS = [['Hypoglycemia (Very Low)', 'severe', '< 54', '< 3.0'], ['Hypoglycemia (Low)', 'low', '54 to < 70', '3.0 to < 3.89']];
-  const DAY_ROWS = [...LOW_ROWS, ['Normoglycemia (Normal)', 'good', '70 to < 140', '3.89 to < 7.78'], ['Prediabetes', 'watch', '140 to < 200', '7.78 to < 11.11'], ['Diabetes Range', 'high', '≥ 200', '≥ 11.11']];
+  const LOW_ROWS = [['Hypoglycemia (Very Low)', 'severe', 'Below 54', 'Below 3.0'], ['Hypoglycemia (Low)', 'low', '54 to < 70', '3.0 to < 3.89']];
+  const DAY_ROWS = [...LOW_ROWS, ['Normoglycemia (Normal)', 'good', '70 to < 140', '3.89 to < 7.78'], ['Prediabetes', 'watch', '140 to < 200', '7.78 to < 11.11'], ['Diabetes Range', 'high', '200 or more', '11.11 or more']];
   const TABLES = {
     bp: [
-      ['Hypotension (Low)', 'low', '< 90', 'or < 60'],
+      ['Hypotension (Low)', 'low', 'Below 90', 'or below 60'],
       ['Normal', 'good', '90 to 120', 'and 60 to 80'],
       ['Elevated', 'watch', '121 to 129', 'and 60 to 80'],
       ['Stage 1 Hypertension', 'raised', '130 to 139', 'or 81 to 89'],
       ['Stage 2 Hypertension', 'high', '140 to 180', 'or 90 to 120'],
-      ['Hypertensive Crisis', 'severe', '> 180', 'or > 120']
+      ['Hypertensive Crisis', 'severe', 'Above 180', 'or above 120']
     ],
     pulse: [
-      ['Severe Bradycardia', 'high', '< 40'],
+      ['Severe Bradycardia', 'high', 'Below 40'],
       ['Low (Bradycardia)', 'low', '40 to 59'],
       ['Normal', 'good', '60 to 100'],
       ['Mild Tachycardia', 'raised', '101 to 120'],
-      ['Severe Tachycardia', 'high', '> 120']
+      ['Severe Tachycardia', 'high', 'Above 120']
     ],
-    fasting: [...LOW_ROWS, ['Normoglycemia (Normal)', 'good', '70 to < 100', '3.89 to < 5.56'], ['Prediabetes', 'watch', '100 to < 126', '5.56 to < 7.00'], ['Diabetes Range', 'high', '≥ 126', '≥ 7.00']],
-    pre_meal: [...LOW_ROWS, ['Below Target', 'watch', '70 to < 80', '3.89 to < 4.44'], ['Target Range', 'good', '80 to 130', '4.44 to 7.22'], ['Above Target', 'watch', '> 130 to < 181', '> 7.22 to < 10.06'], ['Hyperglycemia (High)', 'high', '≥ 181', '≥ 10.06']],
+    fasting: [...LOW_ROWS, ['Normoglycemia (Normal)', 'good', '70 to < 100', '3.89 to < 5.56'], ['Prediabetes', 'watch', '100 to < 126', '5.56 to < 7.00'], ['Diabetes Range', 'high', '126 or more', '7.00 or more']],
+    pre_meal: [...LOW_ROWS, ['Below Target', 'watch', '70 to < 80', '3.89 to < 4.44'], ['Target Range', 'good', '80 to 130', '4.44 to 7.22'], ['Above Target', 'watch', '> 130 to < 181', '> 7.22 to < 10.06'], ['Hyperglycemia (High)', 'high', '181 or more', '10.06 or more']],
     post_meal: DAY_ROWS,
-    bedtime: [...LOW_ROWS, ['Target Range', 'good', '70 to < 140', '3.89 to < 7.78'], ['Hyperglycemia (High)', 'high', '≥ 140', '≥ 7.78']],
+    bedtime: [...LOW_ROWS, ['Target Range', 'good', '70 to < 140', '3.89 to < 7.78'], ['Hyperglycemia (High)', 'high', '140 or more', '7.78 or more']],
     random: DAY_ROWS
   };
 

@@ -23,11 +23,17 @@ function reset() {
   docs = new Map(); mails = []; pushes = []; gmailDown = emailJsDown = false; kvData = new Map();
   put('users/u1', { name: 'Sara <b>', email: 'sara@example.com', recoveryEmail: 'rec@example.com', settings: { readingReminder: true, weeklySummary: true } });
 }
+let drive = new Map(), driveNow = () => new Date().toISOString();
 const reply = (o, status = 200) => new Response(JSON.stringify(o), { status });
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   if (url.includes('/jwk/')) return reply({ keys: [jwk] });
   if (url.includes('oauth2.googleapis.com')) return reply({ access_token: 'tok', expires_in: 3600 });
+  if (url.includes('googleapis.com/drive/v3/files?q=')) { const uid = /value='([^']+)'/.exec(decodeURIComponent(url))[1]; return reply({ files: [...drive.values()].filter(f => f.uid === uid) }); }
+  if (url.includes('googleapis.com/upload/drive')) {
+    const meta = JSON.parse(/charset=UTF-8\r\n\r\n(.*)\r\n/.exec(init.body)[1]), id = /files\/([^?]+)/.exec(url)?.[1] || 'f' + drive.size;
+    drive.set(id, { id, name: meta.name, uid: meta.appProperties?.mhjUid, method: init.method, modifiedTime: driveNow() }); return reply({ id });
+  }
   if (url.includes('gmail.googleapis.com')) {
     if (gmailDown) return reply({ e: 1 }, 500);
     const raw = Buffer.from(JSON.parse(init.body).raw, 'base64url').toString();
@@ -164,6 +170,29 @@ await test('backup code: stored as a hash, works once, wrong codes are limited',
   assert.equal((await call('backupRecover', { email: 'sara@example.com', code })).status, 403);
   for (let i = 0; i < 4; i++) await call('backupRecover', { email: 'sara@example.com', code: 'WRONG' });
   assert.equal((await call('backupRecover', { email: 'sara@example.com', code })).status, 429);
+});
+await test('exact messages: first backup code, then a new one; titles say what happened', async () => {
+  await call('generateCode', {}, sara); await call('generateCode', {}, sara);
+  assert.deepEqual(bell().map(b => b.title), ['First Backup Code Made', 'New Backup Code Made']);
+  const title = async (templateName, data) => { await call('event', { templateName, data }, sara); assert.match(mails.at(-1).html, new RegExp(`<title>${bell().at(-1).title}</title>`)); return bell().at(-1).title; };
+  assert.equal(await title('READINGS_DELETED', { readingsCount: 5 }), '5 Readings Deleted');
+  assert.equal(await title('READING_DELETED', { readingsCount: 3 }), '3 Readings Deleted'); // app 2.1.0
+  assert.equal(await title('READING_CREATED', { reading: { sys: 120, dia: 70, glucoseValue: 90, glucoseCategory: 'fasting' } }), 'BP and Glucose Reading Recorded');
+  assert.equal(await title('PROFILE_UPDATED', { detailChanges: [{ name: 'Phone Number', action: 'Added', now: '1' }, { name: 'Address', action: 'Removed', old: '<b>x' }] }), 'Phone Number Added, Address Removed');
+  assert.equal(await title('RECOVERY_EMAIL_REMOVED', { oldEmail: 'a@example.com' }), 'Recovery Email Removed');
+  assert.ok(!/Your earlier backup code/.test(mails[0].html));
+  assert.ok(Object.keys(EMAIL_TEMPLATES).every(k => EMAIL_TRIGGERS[k] && EMAIL_GROUPS.filter(([, c]) => c.includes(k)).length === 1));
+});
+await test('administrator Drive: one file for each person, replaced once a day; reports are not kept', async () => {
+  drive = new Map();
+  const send = (type = 'FULL_DATA_BACKUP') => call('upload', { type, base64: 'e30', mimeType: 'application/json', fileName: 'x' }, sara);
+  assert.equal((await call('upload', { type: 'FULL_DATA_BACKUP', base64: 'e30' })).status, 401);
+  assert.equal((await send()).success, true); assert.equal((await send()).unchanged, true); assert.equal(drive.size, 1);
+  const file = [...drive.values()][0]; assert.equal(file.uid, 'u1'); assert.equal(file.method, 'POST'); assert.match(file.name, /u1\.json$/);
+  file.modifiedTime = new Date(Date.now() - 2 * 86400000).toISOString();
+  await send(); assert.equal(drive.size, 1); assert.equal([...drive.values()][0].method, 'PATCH');
+  assert.equal((await send('PDF_REPORTS')).skipped, true); assert.equal(drive.size, 1);
+  await send('MEDICAL_RECORDS'); assert.equal(drive.size, 2);
 });
 await test('an old plain backup code still works once and is then removed', async () => {
   put('users/u1/backupCodes/current', { code: 'AB12CD34', used: false });

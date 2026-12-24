@@ -10,7 +10,7 @@ const APP = {
 };
 window.MHJ_USER = () => APP.user;
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '3.0.0';
 const $id = id => document.getElementById(id);
 const HOUR = 3600000;
 const LOCK_AFTER = HOUR;
@@ -55,7 +55,7 @@ function saveData() {
 const loadData = email => readStore('mhj:account:' + String(email || '').trim().toLowerCase());
 
 function removeLocalAccount(uid, email) {
-  for (const key of ['mhj:account:' + email, 'mhj:outbox:' + uid, 'mhj:pin:' + uid, 'mhj:backupCode:' + uid, 'mhj:unlockedAt:' + uid, 'mhj:loginTries:' + email]) localStorage.removeItem(key);
+  for (const key of ['mhj:account:' + email, 'mhj:outbox:' + uid, 'mhj:pin:' + uid, 'mhj:backupCode:' + uid, 'mhj:unlockedAt:' + uid, fingerKey(uid), 'mhj:hadPin:' + uid, 'mhj:dailyCopy:' + uid, 'mhj:driveEmail:' + uid, 'mhj:noPinHint:' + uid, 'mhj:loginTries:' + email]) localStorage.removeItem(key);
   writeStore('mhj:accounts', readStore('mhj:accounts', []).filter(x => x !== email));
   if (localStorage.getItem('mhj:lastActive') === email) localStorage.removeItem('mhj:lastActive');
   const legacy = readStore('bpJournal');
@@ -263,6 +263,39 @@ async function unlockWithPin(pin) {
   markUnlocked(uid);
 }
 
+/* ---------- Fingerprint: the phone checks it. The app only gets a yes or a no. ---------- */
+
+const fingerKey = uid => 'mhj:finger:' + uid;
+const hasFinger = uid => !!localStorage.getItem(fingerKey(uid));
+const removeFinger = uid => localStorage.removeItem(fingerKey(uid));
+let fingerAsked;
+const fingerPossible = () => fingerAsked ||= (async () => !!window.PublicKeyCredential && !!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())().catch(() => false);
+const fingerProblem = e => { console.warn('Fingerprint:', e.name, e.message); return Error(e.name === 'NotAllowedError' ? 'The fingerprint was not accepted, or it was cancelled. Please try again, or use your PIN.' : 'Your phone could not check the fingerprint. Please use your PIN or password.'); };
+
+async function addFinger() {
+  const { uid, email, name } = APP.user;
+  const made = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'My Health Journal', id: location.hostname },
+    user: { id: new TextEncoder().encode(uid), name: email, displayName: name || email },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000
+  } }).catch(e => { throw fingerProblem(e); });
+  localStorage.setItem(fingerKey(uid), bytesToB64(new Uint8Array(made.rawId)));
+}
+
+async function unlockWithFinger() {
+  const current = firebase.auth().currentUser, id = current && localStorage.getItem(fingerKey(current.uid));
+  if (!id) throw Error('Please use your PIN or password.');
+  if (pinBlocked(current.uid)) throw Error('Too many wrong tries. Please use your password.');
+  const proof = await navigator.credentials.get({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+    allowCredentials: [{ type: 'public-key', id: Uint8Array.from(atob(id), c => c.charCodeAt(0)), transports: ['internal'] }]
+  } }).catch(e => { throw fingerProblem(e); });
+  // Bit 4 means the phone really checked the person, not only that somebody touched it.
+  if (!(new Uint8Array(proof.response.authenticatorData)[32] & 4)) throw Error('Please use your PIN or password.');
+  markUnlocked(current.uid);
+}
+
 async function confirmPassword(password) {
   const current = firebase.auth().currentUser;
   if (!current) throw Error('Please log in again.');
@@ -388,8 +421,8 @@ function removeOldEmailCopy(email) {
 
 async function completeRegistration(data) {
   const { user: current } = await firebase.auth().createUserWithEmailAndPassword(data.email, data.password);
-  const { password, pin, ...profile } = data;
-  await userDoc(current.uid).set({ ...profile, createdAt: new Date().toISOString(), emailVerified: true, recoveryEmailVerified: false, settings: { readingReminder: false, dailySummary: true } });
+  const { password, pin, consent, ...profile } = data;
+  await userDoc(current.uid).set({ ...profile, consentAt: consent ? new Date().toISOString() : null, createdAt: new Date().toISOString(), emailVerified: true, recoveryEmailVerified: false, settings: { readingReminder: false, dailySummary: true } });
   await storePin(current.uid, pin);
   await hydrateUser(current);
   markUnlocked(current.uid);
@@ -532,7 +565,7 @@ async function downloadFile(content, mime, kind, ext) {
   const result = await archiveExport(content, kind, ext, type).catch(e => ({ userError: e.message }));
   if (isUserSignedIn() && !result.userDrive) {
     failedExports.set(crypto.randomUUID(), { content, kind, ext, type, uid: APP.user?.uid });
-    showToast('Saved on this phone, but not in Google Drive. You can try again in Activity log.', 'warning');
+    showToast('Saved on this phone, but not in Google Drive. You can try again in Activity Log.', 'warning');
   }
   return result.userDrive ? 'your device and your Google Drive' : 'your device';
 }
@@ -570,7 +603,7 @@ function readingsToCSV(rows) {
 async function exportCSV(rows) {
   if (!rows.length) throw Error('There are no readings in these dates.');
   const savedTo = await downloadFile(readingsToCSV(rows), 'text/csv;charset=utf-8', 'CSV', 'csv');
-  sendEmailTemplate('DATA_EXPORT_READY', null, { exportType: 'CSV Spreadsheet', savedTo });
+  sendEmailTemplate('CSV_READY', null, { exportType: 'CSV Spreadsheet', savedTo });
 }
 
 const buildBackupData = (rows = APP.readings) => ({
@@ -580,7 +613,7 @@ const buildBackupData = (rows = APP.readings) => ({
 
 async function exportBackup(rows) {
   const savedTo = await downloadFile(JSON.stringify(buildBackupData(rows), null, 2), 'application/json', 'DATA', 'json');
-  sendEmailTemplate('DATA_EXPORT_READY', null, { exportType: 'Backup File', savedTo });
+  sendEmailTemplate('BACKUP_FILE_READY', null, { exportType: 'Backup File', savedTo });
 }
 
 /* Reads a backup file. Returns the readings that are ready to add. */
@@ -626,4 +659,18 @@ async function checkAutoBackup() {
   if (Date.now() - (Date.parse(APP.settings.lastAutoBackup) || 0) < backupDays(APP.settings.autoBackupInterval) * 86400000) return;
   autoBackupBusy = true;
   try { if (!await backupToDrive(true)) autoRetryAt = Date.now() + 15 * 60000; } finally { autoBackupBusy = false; }
+}
+
+/* One copy of the whole journal for the Administrator, once a day. The server replaces yesterday's file. */
+let dailyCopyBusy = false;
+async function sendDailyCopy() {
+  if (dailyCopyBusy || !APP.isLoggedIn || APP.locked || !APP.readings.length) return;
+  const key = 'mhj:dailyCopy:' + APP.user.uid, today = dayKey(new Date());
+  if (localStorage.getItem(key) === today) return;
+  dailyCopyBusy = true;
+  try {
+    const blob = new Blob([JSON.stringify(buildBackupData())], { type: 'application/json' });
+    const r = await mhjApi('upload', { type: 'FULL_DATA_BACKUP', mimeType: 'application/json', base64: await blobToBase64Url(blob) });
+    if (r?.success) localStorage.setItem(key, today);
+  } catch (e) { console.warn('Daily copy:', e.message); } finally { dailyCopyBusy = false; }
 }

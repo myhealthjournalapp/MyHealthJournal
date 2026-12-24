@@ -22,8 +22,7 @@ const MHJ_EMAIL_LOGO_URL = MHJ_RAW + 'reporting-logo.png';
 const MHJ_WHITEMOON_URL = 'https://share.google/bWfGrw0Q622ZebL1s';
 const MHJ_ASAD_URL = 'https://share.google/jHB4SvgAeMeM0FXPk';
 
-const LINK = 'color:#B45309;text-decoration:underline;';
-const BRAND = 'color:#B45309;font-weight:bold;';
+const LINK = 'color:#101A31;text-decoration:underline;text-decoration-color:#FF8308;';
 
 const MHJ_EMAIL_STYLE = `
   body { font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 24px; color: #101A31; margin: 0; padding: 0; background-color: #F8FAF9; }
@@ -34,7 +33,7 @@ const MHJ_EMAIL_STYLE = `
   ol, ul { margin: 0 0 16px 0; padding-left: 24px; }
   li { margin: 0 0 8px 0; }
   .code { font-size: 32px; line-height: 40px; font-weight: bold; color: #101A31; background: #FFF1E0; border-radius: 12px; text-align: center; padding: 16px; margin: 0 0 16px 0; letter-spacing: 6px; }
-  .journal-highlight { color: #B45309; font-weight: bold; }
+  .journal-highlight { color: #101A31; font-weight: bold; }
   .rows { width: 100%; border-collapse: collapse; margin: 0 0 16px 0; }
   .rows td { padding: 12px 0; border-bottom: 1px solid #EDF2F7; vertical-align: top; }
   .footer { text-align: center; font-size: 12px; line-height: 20px; color: #5B6678; margin-top: 24px; padding-top: 16px; border-top: 1px solid #EDF2F7; }
@@ -67,42 +66,42 @@ const EMAIL_TEMPLATES = {
   FORGOT_PIN_OTP: 'Forgot PIN OTP',
   PSWD_RESET_REQUEST: 'Password Reset Requested',
   PIN_RESET_REQUEST: 'PIN Reset Requested',
-  PASSWORD_CHANGE_CONFIRMATION: 'Password Change Confirmation',
-  PIN_CHANGE_CONFIRMATION: 'PIN Change Confirmation',
+  PASSWORD_CHANGE_CONFIRMATION: 'Password Changed',
+  PIN_CHANGE_CONFIRMATION: 'PIN Changed',
   PRIMARY_EMAIL_CHANGED: 'Primary Email Changed',
   RECOVERY_EMAIL_CHANGED: 'Recovery Email Changed',
   PRIMARY_EMAIL_VERIFIED: 'Primary Email Verified',
   RECOVERY_EMAIL_VERIFIED: 'Recovery Email Verified',
-  BACKUP_CODES_GENERATED: 'Backup Codes Generated',
-  BACKUP_CODES_USED: 'Backup Codes Used',
-  BACKUP_CODES_REMAINING: 'Backup Codes Remaining',
+  BACKUP_CODES_GENERATED: 'New Backup Code Made',
+  BACKUP_CODES_USED: 'Backup Code Used',
+  BACKUP_CODES_REMAINING: 'No Backup Code Left',
   ACCOUNT_RECOVERED: 'Account Recovered',
   LOGIN_ALERT: 'Login Alert',
   LOGOUT: 'Logged Out',
-  DEVICE_ADDED: 'Device Added',
+  DEVICE_ADDED: 'New Device Used',
   SUSPICIOUS_ACTIVITY: 'Suspicious Activity',
   SECURITY_ALERT: 'Security Alert',
   TWO_FA_ENABLE: '2FA Enable',
   TWO_FA_DISABLE: '2FA Disable',
   SECURITY_KEY_ADDED: 'Security Key Added',
-  PIN_ENABLED_TOGGLE_TURNED_ON: 'PIN Enabled',
-  PIN_DISABLED_TOGGLE_TURNED_OFF: 'PIN Disabled',
+  PIN_ENABLED_TOGGLE_TURNED_ON: 'PIN Turned On Again',
+  PIN_DISABLED_TOGGLE_TURNED_OFF: 'PIN Removed',
   PROFILE_UPDATED: 'Profile Updated',
-  READING_CREATED: 'Reading Created',
-  READING_UPDATED: 'Reading Updated',
+  READING_CREATED: 'Reading Recorded',
+  READING_UPDATED: 'Reading Changed',
   READING_DELETED: 'Reading Deleted',
   READING_REMINDER: 'Reading Reminder',
-  DATA_SYNC_COMPLETE: 'Data Sync Complete',
-  FULL_DATA_BACKUP_CONFIRMATION: 'Full Data Backup Confirmation',
+  DATA_SYNC_COMPLETE: 'Saved Readings Uploaded',
+  FULL_DATA_BACKUP_CONFIRMATION: 'Backup Saved to Google Drive',
   BACKUP_FAILED: 'Backup Failed',
-  AUTO_BACKUP_ENABLED: 'Auto Backup Enabled',
-  AUTO_BACKUP_DISABLED: 'Auto Backup Disabled',
-  AUTO_BACKUP_COMPLETED: 'Auto Backup Completed',
-  AUTO_BACKUP_SCHEDULE_CHANGED: 'Auto Backup Schedule Changed',
-  DATA_EXPORT_READY: 'Data Export Ready',
-  CHANGE_LOGS_DOWNLOADED: 'Change Logs Downloaded',
-  EMAIL_LOGS_DOWNLOADED: 'Email Logs Downloaded',
-  DATA_IMPORTED: 'Data Imported',
+  AUTO_BACKUP_ENABLED: 'Automatic Backup On',
+  AUTO_BACKUP_DISABLED: 'Automatic Backup Off',
+  AUTO_BACKUP_COMPLETED: 'Automatic Backup Finished',
+  AUTO_BACKUP_SCHEDULE_CHANGED: 'Automatic Backup Schedule Changed',
+  DATA_EXPORT_READY: 'File Ready',
+  CHANGE_LOGS_DOWNLOADED: 'Activity Log Downloaded',
+  EMAIL_LOGS_DOWNLOADED: 'Email Log Downloaded',
+  DATA_IMPORTED: 'Backup File Imported',
   GOOGLE_DRIVE_CONNECTED: 'Google Drive Connected',
   MEDICAL_RECORD_ADDED: 'Medical Record Added',
   MEDICAL_RECORD_REMOVED: 'Medical Record Removed',
@@ -111,9 +110,9 @@ const EMAIL_TEMPLATES = {
   FORTNIGHTLY_SUMMARY: 'Fortnightly Summary',
   MONTHLY_SUMMARY: 'Monthly Summary',
   ACCOUNT_DELETION_REQUEST: 'Account Deletion Requested',
-  ACCOUNT_DELETED_CONFIRMATION: 'Account Deleted Confirmation',
-  LOCAL_DATA_CLEARED: 'Local Data Cleared',
-  JOURNAL_CLEARED: 'Journal Cleared',
+  ACCOUNT_DELETED_CONFIRMATION: 'Account Deleted',
+  LOCAL_DATA_CLEARED: 'Data Removed from This Phone',
+  JOURNAL_CLEARED: 'All Readings Deleted',
   DEVELOPER_NOTIFICATION: 'Administrator Notification'
 };
 
@@ -131,24 +130,24 @@ const EMAIL_TRIGGERS = {
   RECOVERY_EMAIL_CHANGED: { trigger: 'You changed the recovery email.', type: 'Security' },
   PRIMARY_EMAIL_VERIFIED: { trigger: 'You entered the code for your primary email.', type: 'Routine' },
   RECOVERY_EMAIL_VERIFIED: { trigger: 'You entered the code for your recovery email.', type: 'Routine' },
-  BACKUP_CODES_GENERATED: { trigger: 'You made a new backup code.', type: 'Security' },
+  BACKUP_CODES_GENERATED: { trigger: 'You made a new backup code and replaced the old one.', type: 'Security' },
   BACKUP_CODES_USED: { trigger: 'Your backup code was used.', type: 'Security' },
   BACKUP_CODES_REMAINING: { trigger: 'No unused backup code is left.', type: 'Security' },
   ACCOUNT_RECOVERED: { trigger: 'You got back in with a backup code.', type: 'Security' },
   LOGIN_ALERT: { trigger: 'You log in with your password.', type: 'Security' },
-  LOGOUT: { trigger: 'You tap Log out.', type: 'Routine' },
+  LOGOUT: { trigger: 'You tap Log Out.', type: 'Routine' },
   DEVICE_ADDED: { trigger: 'You log in on a device or browser for the first time.', type: 'Security' },
   SUSPICIOUS_ACTIVITY: { trigger: 'A wrong password, code or backup code was entered 5 times.', type: 'Security' },
   SECURITY_ALERT: { trigger: 'A wrong PIN was entered 5 times.', type: 'Security' },
   TWO_FA_ENABLE: { trigger: 'Not in use yet. Two-step login is not in the app.', type: 'Security' },
   TWO_FA_DISABLE: { trigger: 'Not in use yet. Two-step login is not in the app.', type: 'Security' },
   SECURITY_KEY_ADDED: { trigger: 'Not in use yet. Security keys are not in the app.', type: 'Security' },
-  PIN_ENABLED_TOGGLE_TURNED_ON: { trigger: 'You turn the PIN on.', type: 'Routine' },
+  PIN_ENABLED_TOGGLE_TURNED_ON: { trigger: 'You turn the PIN on again.', type: 'Routine' },
   PIN_DISABLED_TOGGLE_TURNED_OFF: { trigger: 'You turn the PIN off.', type: 'Security' },
-  PROFILE_UPDATED: { trigger: 'You save a change in your profile.', type: 'Routine' },
-  READING_CREATED: { trigger: 'You save a reading.', type: 'Routine' },
-  READING_UPDATED: { trigger: 'You change a reading.', type: 'Routine' },
-  READING_DELETED: { trigger: 'You delete a reading.', type: 'Routine' },
+  PROFILE_UPDATED: { trigger: 'You change several profile details at once. The title and the email name each one.', type: 'Routine' },
+  READING_CREATED: { trigger: 'You save a reading with BP and glucose together.', type: 'Routine' },
+  READING_UPDATED: { trigger: 'You change a reading with BP and glucose together.', type: 'Routine' },
+  READING_DELETED: { trigger: 'You delete a reading with BP and glucose together.', type: 'Routine' },
   READING_REMINDER: { trigger: 'Between 8 AM and 10 PM Pakistan time, when a reading is missing. Only if reminders are on.', type: 'Routine' },
   DATA_SYNC_COMPLETE: { trigger: 'Readings saved without internet reach your account.', type: 'Routine' },
   FULL_DATA_BACKUP_CONFIRMATION: { trigger: 'You back up to Google Drive.', type: 'Routine' },
@@ -157,7 +156,7 @@ const EMAIL_TRIGGERS = {
   AUTO_BACKUP_DISABLED: { trigger: 'You turn automatic backup off.', type: 'Routine' },
   AUTO_BACKUP_COMPLETED: { trigger: 'An automatic backup finished.', type: 'Routine' },
   AUTO_BACKUP_SCHEDULE_CHANGED: { trigger: 'You change how often the automatic backup runs.', type: 'Routine' },
-  DATA_EXPORT_READY: { trigger: 'You make a PDF, CSV or backup file.', type: 'Routine' },
+  DATA_EXPORT_READY: { trigger: 'An older version of the app made a file.', type: 'Routine' },
   CHANGE_LOGS_DOWNLOADED: { trigger: 'You download the activity log.', type: 'Routine' },
   EMAIL_LOGS_DOWNLOADED: { trigger: 'You download the email log.', type: 'Routine' },
   DATA_IMPORTED: { trigger: 'You import a backup file.', type: 'Routine' },
@@ -224,9 +223,9 @@ const EMAIL_BODIES = {
 
   SECURITY_KEY_ADDED: `<p>Hello {{name}},</p><p>A security key was added to your account on {{timestamp}}.</p><p>If you did not add this key, change your password now and contact us.</p>`,
 
-  PIN_ENABLED_TOGGLE_TURNED_ON: `<p>Hello {{name}},</p><p>Your app PIN was turned on, {{timestamp}}.</p><p>The app asks for your 5-digit PIN one hour after you last entered your PIN or password.</p><p>You can turn it off from <strong>Profile → Security</strong>.</p>`,
+  PIN_ENABLED_TOGGLE_TURNED_ON: `<p>Hello {{name}},</p><p>Your app PIN was turned on again, {{timestamp}}.</p><p>The app asks for your 5-digit PIN one hour after you last entered your PIN or password.</p><p>You can turn it off from <strong>Profile → Security</strong>.</p>`,
 
-  PIN_DISABLED_TOGGLE_TURNED_OFF: `<p>Hello {{name}},</p><p>Your app PIN was turned off, {{timestamp}}.</p><p>The app now asks for your <strong>password</strong> instead. If this was not you, change your password now and turn the PIN on again from <strong>Profile → Security</strong>.</p>`,
+  PIN_DISABLED_TOGGLE_TURNED_OFF: `<p>Hello {{name}},</p><p>Your app PIN was removed, {{timestamp}}.</p><p>The app now asks for your <strong>password</strong> instead. If this was not you, change your password now and turn the PIN on again from <strong>Profile → Security</strong>.</p>`,
 
   PROFILE_UPDATED: `<p>Hello {{name}},</p><p>Your profile was updated on {{timestamp}}.</p><p><strong>Changes made:</strong></p><div>{{changesDetailed}}</div><p>If you did not make these changes, please contact us immediately.</p>`,
 
@@ -244,13 +243,13 @@ const EMAIL_BODIES = {
 
   BACKUP_FAILED: `<p>Hello {{name}},</p><p>Your backup attempt on {{timestamp}} did not complete.</p><p><strong>Error:</strong> {{error}}</p><p>Please check your internet connection and Google Drive access, then try the backup again from the app.</p>`,
 
-  AUTO_BACKUP_ENABLED: `<p>Hello {{name}},</p><p>Automatic backup was enabled on {{timestamp}}.</p><p>Your data will now be backed up <strong>{{backupInterval}}</strong> while the app is open. Keep Google Drive connected to ensure both copies are saved.</p><p>You can change this schedule at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
+  AUTO_BACKUP_ENABLED: `<p>Hello {{name}},</p><p>Automatic backup was turned on,  {{timestamp}}.</p><p>Your data will now be backed up <strong>{{backupInterval}}</strong> while the app is open. Keep Google Drive connected.</p><p>You can change this schedule at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
 
-  AUTO_BACKUP_DISABLED: `<p>Hello {{name}},</p><p>Automatic backup was disabled on {{timestamp}}.</p><p>You can re-enable it at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
+  AUTO_BACKUP_DISABLED: `<p>Hello {{name}},</p><p>Automatic backup was turned off,  {{timestamp}}.</p><p>You can turn it on again at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
 
   AUTO_BACKUP_COMPLETED: `<p>Hello {{name}},</p><p>Your automatic backup finished on {{timestamp}} with {{readingsCount}} readings.</p><p><strong>Saved to:</strong> {{savedTo}}</p>`,
 
-  AUTO_BACKUP_SCHEDULE_CHANGED: `<p>Hello {{name}},</p><p>Your automatic backup schedule was updated on {{timestamp}}.</p><p><strong>Previous schedule:</strong> {{oldInterval}}</p><p><strong>New schedule:</strong> {{newInterval}}</p><p>Supported intervals include Daily, Every 3 Days, Every 7 Days, Every 14 Days, Every 30 Days, Every 60 Days, Every 90 Days, Every 180 Days, and Custom (any number of days you choose).</p><p>You can change this at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
+  AUTO_BACKUP_SCHEDULE_CHANGED: `<p>Hello {{name}},</p><p>Your automatic backup schedule was updated on {{timestamp}}.</p><p><strong>Previous schedule:</strong> {{oldInterval}}</p><p><strong>New schedule:</strong> {{newInterval}}</p><p>You can choose daily, a fixed number of days, or your own number of days.</p><p>You can change this at any time from <strong>Profile → Backup &amp; Exports → Automatic Backup</strong>.</p>`,
 
   DATA_EXPORT_READY: `<p>Hello {{name}},</p><p>Your {{exportType}} was made on {{timestamp}}.</p><p><strong>Saved to:</strong> {{savedTo}}</p>`,
 
@@ -260,7 +259,7 @@ const EMAIL_BODIES = {
 
   DATA_IMPORTED: `<p>Hello {{name}},</p><p>Your backup file was imported on {{timestamp}}.</p><p><strong>Profile details from the backup:</strong></p><ul><li>Name: {{importedName}}</li><li>Primary Email: {{importedEmail}}</li><li>Recovery Email: {{importedRecoveryEmail}}</li><li>Phone: {{importedPhone}}</li></ul><p><strong>Readings imported:</strong> {{readingsCount}}</p><p><strong>Avatar imported:</strong> {{avatarImported}}</p><p><strong>Settings imported:</strong> {{settingsImported}}</p><p><strong>Backup version:</strong> {{backupVersion}}</p><p><strong>Backup exported at:</strong> {{backupExportedAt}}</p>`,
 
-  GOOGLE_DRIVE_CONNECTED: `<p>Hello {{name}},</p><p>Your Google Drive was connected on {{timestamp}}.</p><p><strong>Connected account:</strong> {{driveEmail}}</p><p>Your backups and exports will be saved in the folder <em>My Health Journal</em> in your Drive. A copy is also kept in the Administrator's Drive.</p><p>You can disconnect at any time from <strong>Profile → Backup &amp; Exports</strong>.</p>`,
+  GOOGLE_DRIVE_CONNECTED: `<p>Hello {{name}},</p><p>Your Google Drive was connected on {{timestamp}}.</p><p><strong>Connected account:</strong> {{driveEmail}}</p><p>Your backups and exports will be saved in the folder <em>My Health Journal</em> in your Drive. Once a day, one copy of your journal is also kept in the Administrator's Drive.</p><p>You can disconnect at any time from <strong>Profile → Backup &amp; Exports</strong>.</p>`,
 
   MEDICAL_RECORD_ADDED: `<p>Hello {{name}},</p><p>A medical record was added on {{recordUploadedAt}}.</p><p><strong>Title:</strong> {{recordTitle}}<br><strong>Size:</strong> {{recordSize}}</p><p><strong>Saved to:</strong> {{savedTo}}</p>`,
 
@@ -286,22 +285,88 @@ const EMAIL_BODIES = {
 };
 
 /* -----------------------------------------------------------------
-   GROUPS — order and headings of the email list page
+   EXACT MESSAGES — one for each thing that can happen
+   ----------------------------------------------------------------- */
+const add = (code, title, trigger, type, body) => {
+  EMAIL_TEMPLATES[code] = title;
+  EMAIL_TRIGGERS[code] = { trigger, type };
+  EMAIL_BODIES[code] = `<p>Hello {{name}},</p>${body}`;
+};
+const NOT_YOU = '<p>If this was not you, change your password now from <strong>Profile → Security</strong>.</p>';
+
+/* Profile details: added, changed or removed. */
+const DETAILS = [['NAME', 'Name', 'name'], ['PHONE', 'Phone Number', 'phone number'], ['PHOTO', 'Profile Photo', 'profile photo'], ['BIRTH_DATE', 'Date of Birth', 'date of birth'], ['GENDER', 'Gender', 'gender'], ['ADDRESS', 'Address', 'address'], ['EMERGENCY_CONTACT', 'Emergency Contact', 'emergency contact'], ['BLOOD_GROUP', 'Blood Group', 'blood group'], ['HEALTH_NOTES', 'Health Notes', 'health notes']];
+const DETAIL_CODES = [];
+for (const [code, title, words] of DETAILS) {
+  for (const [action, verb] of [['ADDED', 'Added'], ['CHANGED', 'Changed'], ['REMOVED', 'Removed']]) {
+    if ((code === 'NAME' && action !== 'CHANGED') || (code === 'GENDER' && action === 'REMOVED')) continue;
+    const values = code === 'PHOTO' ? '' : `<p>${action === 'ADDED' ? '' : '<strong>Before:</strong> {{oldValue}}'}${action === 'CHANGED' ? '<br>' : ''}${action === 'REMOVED' ? '' : '<strong>Now:</strong> {{newValue}}'}</p>`;
+    add(`${code}_${action}`, `${title} ${verb}`, `You ${{ ADDED: 'add', CHANGED: 'change', REMOVED: 'remove' }[action]} your ${words}.`, 'Routine', `<p>Your ${words} ${words.endsWith('notes') ? 'were' : 'was'} ${verb.toLowerCase()} on {{timestamp}}.</p>${values}<p>If you did not do this, please contact us.</p>`);
+    DETAIL_CODES.push(`${code}_${action}`);
+  }
+}
+
+/* Readings: one message for each type. */
+const READING_CODES = [];
+for (const [code, title, words] of [['BP', 'BP', 'blood pressure'], ['GLUCOSE', 'Glucose', 'blood glucose'], ['PULSE', 'Pulse', 'pulse']]) {
+  add(`${code}_READING_CREATED`, `${title} Reading Recorded`, `You save a ${words} reading.`, 'Routine', `<p>Your ${words} reading was saved for {{readingTimestamp}}.</p>{{readingRows}}<p>You can see it in <strong>History</strong> at any time.</p>`);
+  add(`${code}_READING_UPDATED`, `${title} Reading Changed`, `You change a ${words} reading.`, 'Routine', `<p>Your ${words} reading for {{readingTimestamp}} was changed. It now shows:</p>{{readingRows}}<p>You can see it in <strong>History</strong> at any time.</p>`);
+  add(`${code}_READING_DELETED`, `${title} Reading Deleted`, `You delete a ${words} reading.`, 'Routine', `<p>Your ${words} reading from {{readingTimestamp}} was deleted.</p><p>This was the reading:</p>{{readingRows}}<p>If you did not do this, please review your account activity.</p>`);
+  READING_CODES.push(`${code}_READING_CREATED`, `${code}_READING_UPDATED`, `${code}_READING_DELETED`);
+}
+add('FIRST_READING', 'First Reading Recorded', 'You save your very first reading.', 'Routine', '<p>Well done. Your first reading was saved for {{readingTimestamp}}.</p>{{readingRows}}<p>Record a few readings each day. Then <strong>Trends</strong> shows you a clear picture.</p>');
+add('READINGS_DELETED', 'Several Readings Deleted', 'You delete several readings at once. The title says how many.', 'Routine', '<p>{{readingsCount}} readings were deleted from your account on {{timestamp}}.</p><p>If you did not do this, please review your account activity.</p>');
+
+/* Security. */
+add('PIN_SET', 'PIN Set', 'You set a PIN for the first time.', 'Security', '<p>Your 5-digit PIN was set on {{timestamp}}.</p><p>It opens the app on this phone only: {{device}}.</p>' + NOT_YOU);
+add('FINGERPRINT_ON', 'Fingerprint Turned On', 'You turn on opening the app with your fingerprint.', 'Security', '<p>Your fingerprint can now open the app on this phone, {{timestamp}}.</p><p><strong>Device:</strong> {{device}}</p><p>Your fingerprint stays in your phone. We never see it.</p>' + NOT_YOU);
+add('FINGERPRINT_OFF', 'Fingerprint Turned Off', 'You turn off opening the app with your fingerprint.', 'Security', '<p>Your fingerprint no longer opens the app on this phone, {{timestamp}}.</p><p>Your PIN and password still work.</p>');
+add('FIRST_BACKUP_CODE', 'First Backup Code Made', 'You make your first backup code.', 'Security', '<p>Your first backup code was made on {{timestamp}}.</p><p>You can see it again in <strong>Profile → Security</strong> on the phone where you made it. Keep a copy in a safe place. It works once, and it lets you back in if you cannot open your email.</p>' + NOT_YOU);
+add('RECOVERY_EMAIL_ADDED', 'Recovery Email Added', 'You add a recovery email.', 'Security', '<p>A recovery email was added to your account on {{timestamp}}.</p><p><strong>Recovery email:</strong> {{newEmail}}</p><p>It helps you get back in if you forget your password or PIN. Please verify it in <strong>Profile</strong>.</p>' + NOT_YOU);
+add('RECOVERY_EMAIL_REMOVED', 'Recovery Email Removed', 'You remove the recovery email.', 'Security', '<p>The recovery email was removed from your account on {{timestamp}}.</p><p><strong>Removed:</strong> {{oldEmail}}</p><p>Without a recovery email, keep your backup code in a safe place.</p>' + NOT_YOU);
+
+/* Google Drive and files. */
+add('GOOGLE_DRIVE_ACCOUNT_CHANGED', 'Google Drive Account Changed', 'You connect a different Google Drive account.', 'Routine', '<p>Your Google Drive account was changed on {{timestamp}}.</p><p><strong>Before:</strong> {{oldEmail}}<br><strong>Now:</strong> {{driveEmail}}</p><p>New backups go to the new account. Older files stay in the old one.</p>');
+add('GOOGLE_DRIVE_DISCONNECTED', 'Google Drive Disconnected', 'You disconnect your Google Drive.', 'Routine', '<p>Your Google Drive was disconnected on {{timestamp}}.</p><p><strong>Account:</strong> {{driveEmail}}</p><p>Your files in Google Drive stay. Automatic backup needs Google Drive, so connect it again if you use it.</p>');
+for (const [code, title, words] of [['PDF_READY', 'PDF Report Ready', 'PDF report'], ['CSV_READY', 'CSV File Ready', 'CSV file'], ['BACKUP_FILE_READY', 'Backup File Ready', 'backup file']]) add(code, title, `You make a ${words}.`, 'Routine', `<p>Your ${words} was made on {{timestamp}}.</p><p><strong>Saved to:</strong> {{savedTo}}</p>`);
+add('FIRST_MEDICAL_RECORD_ADDED', 'First Medical Record Added', 'You add your first medical record.', 'Routine', '<p>Your first medical record was added on {{recordUploadedAt}}.</p><p><strong>Title:</strong> {{recordTitle}}<br><strong>Size:</strong> {{recordSize}}</p><p><strong>Saved to:</strong> {{savedTo}}</p>');
+
+/* Titles that say exactly what happened. Everything else uses its fixed title. */
+function exactTitle(name, data) {
+  if (name === 'READING_REMINDER' && data.reminderTitle) return String(data.reminderTitle);
+  const count = Math.floor(Number(data.readingsCount));
+  if ((name === 'READINGS_DELETED' || name === 'READING_DELETED') && count > 1 && (name === 'READINGS_DELETED' || !data.sample)) return `${count} Readings Deleted`;
+  if (['READING_CREATED', 'READING_UPDATED', 'READING_DELETED'].includes(name) && data.reading) {
+    const H = root.MHJHealth, r = data.reading, kinds = [];
+    if (H.bpStatus(r.sys, r.dia).key !== 'none') kinds.push('BP');
+    if (H.glucoseStatus(r.glucoseValue, r.glucoseCategory, r.glucoseUnit).key !== 'none') kinds.push('Glucose');
+    if (!kinds.length && H.pulseStatus(r.pulse).key !== 'none') kinds.push('Pulse');
+    if (kinds.length) return `${kinds.join(' and ')} ${EMAIL_TEMPLATES[name]}`;
+  }
+  if (name === 'PROFILE_UPDATED' && Array.isArray(data.detailChanges) && data.detailChanges.length) {
+    const list = data.detailChanges.map(c => `${c.name} ${c.action}`);
+    return list.length <= 2 ? list.join(', ') : `${list.length} Profile Details Changed`;
+  }
+  return EMAIL_TEMPLATES[name];
+}
+
+/* -----------------------------------------------------------------
+   GROUPS — order and headings of the email list page (A, B, C …)
    ----------------------------------------------------------------- */
 const EMAIL_GROUPS = [
-  ['Sign-up and codes', ['OTP_VERIFICATION', 'WELCOME', 'FORGOT_PASSWORD_OTP', 'FORGOT_PIN_OTP', 'PSWD_RESET_REQUEST', 'PIN_RESET_REQUEST', 'PASSWORD_CHANGE_CONFIRMATION', 'PIN_CHANGE_CONFIRMATION']],
-  ['Email address', ['PRIMARY_EMAIL_CHANGED', 'RECOVERY_EMAIL_CHANGED', 'PRIMARY_EMAIL_VERIFIED', 'RECOVERY_EMAIL_VERIFIED']],
-  ['Backup code', ['BACKUP_CODES_GENERATED', 'BACKUP_CODES_USED', 'BACKUP_CODES_REMAINING', 'ACCOUNT_RECOVERED']],
-  ['Login and security', ['LOGIN_ALERT', 'LOGOUT', 'DEVICE_ADDED', 'SUSPICIOUS_ACTIVITY', 'SECURITY_ALERT', 'PIN_ENABLED_TOGGLE_TURNED_ON', 'PIN_DISABLED_TOGGLE_TURNED_OFF', 'TWO_FA_ENABLE', 'TWO_FA_DISABLE', 'SECURITY_KEY_ADDED']],
-  ['Profile and readings', ['PROFILE_UPDATED', 'READING_CREATED', 'READING_UPDATED', 'READING_DELETED', 'READING_REMINDER', 'DATA_SYNC_COMPLETE']],
-  ['Backup', ['FULL_DATA_BACKUP_CONFIRMATION', 'BACKUP_FAILED', 'AUTO_BACKUP_ENABLED', 'AUTO_BACKUP_DISABLED', 'AUTO_BACKUP_COMPLETED', 'AUTO_BACKUP_SCHEDULE_CHANGED', 'GOOGLE_DRIVE_CONNECTED']],
-  ['Files', ['DATA_EXPORT_READY', 'CHANGE_LOGS_DOWNLOADED', 'EMAIL_LOGS_DOWNLOADED', 'DATA_IMPORTED', 'MEDICAL_RECORD_ADDED', 'MEDICAL_RECORD_REMOVED']],
+  ['Sign-Up and Codes', ['OTP_VERIFICATION', 'WELCOME', 'FORGOT_PASSWORD_OTP', 'FORGOT_PIN_OTP', 'PSWD_RESET_REQUEST', 'PIN_RESET_REQUEST']],
+  ['Email Addresses and Backup Code', ['PRIMARY_EMAIL_CHANGED', 'PRIMARY_EMAIL_VERIFIED', 'RECOVERY_EMAIL_ADDED', 'RECOVERY_EMAIL_CHANGED', 'RECOVERY_EMAIL_REMOVED', 'RECOVERY_EMAIL_VERIFIED', 'FIRST_BACKUP_CODE', 'BACKUP_CODES_GENERATED', 'BACKUP_CODES_USED', 'BACKUP_CODES_REMAINING', 'ACCOUNT_RECOVERED']],
+  ['Login, PIN and Security', ['LOGIN_ALERT', 'LOGOUT', 'DEVICE_ADDED', 'PASSWORD_CHANGE_CONFIRMATION', 'PIN_SET', 'PIN_CHANGE_CONFIRMATION', 'PIN_ENABLED_TOGGLE_TURNED_ON', 'PIN_DISABLED_TOGGLE_TURNED_OFF', 'FINGERPRINT_ON', 'FINGERPRINT_OFF', 'SUSPICIOUS_ACTIVITY', 'SECURITY_ALERT', 'TWO_FA_ENABLE', 'TWO_FA_DISABLE', 'SECURITY_KEY_ADDED']],
+  ['Profile Details', [...DETAIL_CODES, 'PROFILE_UPDATED']],
+  ['Readings', ['FIRST_READING', ...READING_CODES, 'READING_CREATED', 'READING_UPDATED', 'READING_DELETED', 'READINGS_DELETED', 'READING_REMINDER', 'DATA_SYNC_COMPLETE']],
+  ['Backup and Google Drive', ['GOOGLE_DRIVE_CONNECTED', 'GOOGLE_DRIVE_ACCOUNT_CHANGED', 'GOOGLE_DRIVE_DISCONNECTED', 'FULL_DATA_BACKUP_CONFIRMATION', 'BACKUP_FAILED', 'AUTO_BACKUP_ENABLED', 'AUTO_BACKUP_DISABLED', 'AUTO_BACKUP_COMPLETED', 'AUTO_BACKUP_SCHEDULE_CHANGED']],
+  ['Files and Medical Records', ['PDF_READY', 'CSV_READY', 'BACKUP_FILE_READY', 'DATA_EXPORT_READY', 'CHANGE_LOGS_DOWNLOADED', 'EMAIL_LOGS_DOWNLOADED', 'DATA_IMPORTED', 'FIRST_MEDICAL_RECORD_ADDED', 'MEDICAL_RECORD_ADDED', 'MEDICAL_RECORD_REMOVED']],
   ['Summaries', ['DAILY_SUMMARY', 'WEEKLY_SUMMARY', 'FORTNIGHTLY_SUMMARY', 'MONTHLY_SUMMARY']],
-  ['Account and data', ['ACCOUNT_DELETION_REQUEST', 'ACCOUNT_DELETED_CONFIRMATION', 'LOCAL_DATA_CLEARED', 'JOURNAL_CLEARED', 'DEVELOPER_NOTIFICATION']]
+  ['Account and Data', ['ACCOUNT_DELETION_REQUEST', 'ACCOUNT_DELETED_CONFIRMATION', 'LOCAL_DATA_CLEARED', 'JOURNAL_CLEARED', 'DEVELOPER_NOTIFICATION']]
 ];
 
 /* Templates that exist but have no feature in the app yet. */
-const EMAIL_NOT_IN_USE = ['TWO_FA_ENABLE', 'TWO_FA_DISABLE', 'SECURITY_KEY_ADDED'];
+const EMAIL_NOT_IN_USE = ['TWO_FA_ENABLE', 'TWO_FA_DISABLE', 'SECURITY_KEY_ADDED', 'DATA_EXPORT_READY'];
 
 /* One-time codes: the code must never appear in a notification. */
 const EMAIL_CODES = ['OTP_VERIFICATION', 'FORGOT_PASSWORD_OTP', 'FORGOT_PIN_OTP'];
@@ -319,9 +384,9 @@ function mhjFormatWhen(value, timeZone) {
   if (!/^\d{4}-\d\d-\d\dT/.test(text)) return text;
   const date = new Date(text);
   if (isNaN(date)) return text;
-  const opts = { dateStyle: 'medium', timeStyle: 'short' };
-  try { return date.toLocaleString('en-US', { ...opts, timeZone: timeZone || 'Asia/Karachi' }); }
-  catch { return date.toLocaleString('en-US', { ...opts, timeZone: 'Asia/Karachi' }); }
+  // Thu, 24 Dec 2026, 8:10 PM
+  const show = zone => `${date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: zone })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone })}, ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone })}`;
+  try { return show(timeZone || 'Asia/Karachi'); } catch { return show('Asia/Karachi'); }
 }
 
 function mhjDetectDevice() {
@@ -363,6 +428,9 @@ function mhjReadingRows(reading) {
   return `<table class="rows" role="presentation">${rows.join('')}</table>${notes.map(n => `<p>${mhjEscape(n)}</p>`).join('')}`;
 }
 
+/* Several details at once: each one with what happened to it. */
+const mhjDetailChanges = list => `<ul>${list.slice(0, 12).map(c => `<li><strong>${mhjEscape(c.name)} ${mhjEscape(String(c.action).toLowerCase())}:</strong> ${[c.old, c.now].filter(Boolean).map(v => `&ldquo;${mhjEscape(String(v).slice(0, 300))}&rdquo;`).join(' &rarr; ')}</li>`).join('')}</ul>`;
+
 function mhjBuildChangesDetailed(oldProfile, newProfile) {
   if (!oldProfile || !newProfile) return '';
   const fields = [['name', 'Full name'], ['email', 'Primary email'], ['recoveryEmail', 'Recovery email'], ['phone', 'Phone'], ['dob', 'Date of birth'], ['gender', 'Gender'], ['address', 'Address'], ['bloodGroup', 'Blood group'], ['emergencyContact', 'Emergency contact'], ['relation', 'Emergency contact relationship'], ['notes', 'Notes'], ['photo', 'Profile photo']];
@@ -384,7 +452,7 @@ function mhjSummaryRows(s) {
   const rows = [];
   if (has(s.bpAvg)) rows.push(row('Blood pressure, average', `${s.bpAvg} mmHg`, `${s.bpClass}. Highest ${s.bpHigh}, lowest ${s.bpLow}`));
   if (has(s.pulseAvg)) rows.push(row('Pulse, average', `${s.pulseAvg} BPM`, `${s.pulseClass}. Highest ${s.pulseHigh}, lowest ${s.pulseLow}`));
-  for (const [key, label] of [['fasting', 'Fasting'], ['preMeal', 'Pre Meal'], ['postMeal', 'Post Meal'], ['bedtime', 'Bedtime'], ['random', 'Random']]) {
+  for (const [key, label] of [['fasting', 'Fasting'], ['preMeal', 'Pre-Meal'], ['postMeal', 'Post-Meal'], ['bedtime', 'Bedtime'], ['random', 'Random']]) {
     if (has(s[key + 'Avg'])) rows.push(row(`Glucose, ${label}`, s[key + 'Avg'], s[key + 'Class']));
   }
   rows.push(row('Readings recorded', s.totalReadings ?? 0, s.daysRecorded || ''));
@@ -396,7 +464,7 @@ const mhjList = items => `<ul>${(items || []).slice(0, 12).map(i => `<li>${mhjEs
 /* Values used when a value is missing. */
 const DEFAULTS = {
   otp: '', device: 'Unknown device', loginMethod: 'Password', action: 'Account recovery',
-  alert: 'Several wrong attempts were made.', attempts: 5, oldEmail: '--', newEmail: '--', readingsCount: 0,
+  alert: 'Several wrong attempts were made.', attempts: 5, oldEmail: '--', newEmail: '--', oldValue: '--', newValue: '--', readingsCount: 0,
   remaining: 0, error: 'Unknown error', backupChoice: 'Not specified', backupInterval: 'Daily', oldInterval: '--', newInterval: '--',
   exportType: 'Export', logRange: 'All time', logTypes: 'All logs', driveEmail: '--', savedTo: 'your device',
   recordTitle: '--', recordSize: '--', periodLabel: 'Daily', importedName: '--', importedEmail: '--',
@@ -410,7 +478,8 @@ const DATE_KEYS = ['timestamp', 'readingTimestamp', 'recordUploadedAt', 'recordR
    data.tz is the person's time zone. Unknown keys are ignored.
    ----------------------------------------------------------------- */
 function renderEmailTemplate(templateName, userData, extraData) {
-  const title = Object.prototype.hasOwnProperty.call(EMAIL_TEMPLATES, templateName) ? EMAIL_TEMPLATES[templateName] : null;
+  const known = Object.prototype.hasOwnProperty.call(EMAIL_TEMPLATES, templateName);
+  const title = known ? exactTitle(templateName, extraData || {}).replace(/[\r\n]+/g, ' ').slice(0, 80) : null;
   const body = title && EMAIL_BODIES[templateName];
   if (!title || !body) throw new Error(`Unknown email template: ${templateName}`);
 
@@ -429,7 +498,7 @@ function renderEmailTemplate(templateName, userData, extraData) {
 
   const safeHtml = {
     readingRows: () => mhjReadingRows(data.reading || {}),
-    changesDetailed: () => mhjBuildChangesDetailed(data.oldProfile, data.newProfile) || '<p>No details available.</p>',
+    changesDetailed: () => (Array.isArray(data.detailChanges) && data.detailChanges.length ? mhjDetailChanges(data.detailChanges) : '') || mhjBuildChangesDetailed(data.oldProfile, data.newProfile) || '<p>No details available.</p>',
     summaryRows: () => mhjSummaryRows(data),
     reminderItems: () => mhjList(data.reminderItems)
   };
@@ -444,7 +513,7 @@ function renderEmailTemplate(templateName, userData, extraData) {
     summary = (paragraphs[1] || '').replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39|ldquo|rdquo|rarr);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", ldquo: '“', rdquo: '”', rarr: '→' }[k])).trim();
   }
 
-  const subject = `My Health Journal — ${templateName === 'READING_REMINDER' && data.reminderTitle ? String(data.reminderTitle).replace(/[\r\n]+/g, ' ').slice(0, 80) : title}`;
+  const subject = `My Health Journal — ${title}`;
   const htmlBody = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -465,20 +534,22 @@ function renderEmailTemplate(templateName, userData, extraData) {
   return { subject, title: subject.replace('My Health Journal — ', ''), summary: summary.slice(0, 300), htmlBody };
 }
 
+const sampleValue = code => { const [, a, b] = [['PHONE', '0300-0000000', '0311-1111111'], ['NAME', 'Sample Name', 'Sample Person'], ['BIRTH', '12 May 1984', '12 May 1985'], ['GENDER', 'Male', 'Female'], ['ADDRESS', 'Old Street 1, Okara', 'Main Bazaar, Okara'], ['EMERGENCY', 'Sample Contact, 0300-0000000', 'Sample Contact, 0311-1111111'], ['BLOOD', 'O+', 'B+'], ['HEALTH', 'Tea in the morning', 'Walk every evening']].find(([k]) => code.startsWith(k)) || []; return { oldValue: a, newValue: b }; };
+
 /* Sample values for previews and test emails. Never a real person's data. */
 function mhjSampleData(templateName) {
   const now = new Date().toISOString();
   return {
     otp: '123456', device: 'Android phone (Chrome)', loginMethod: 'PIN', action: 'Password reset',
-    oldEmail: 'old@example.com', newEmail: 'new@example.com', readingsCount: 12, sample: true, error: 'No internet connection',
+    oldEmail: 'old@example.com', newEmail: 'new@example.com', ...sampleValue(templateName), readingsCount: 12, sample: true, error: 'No internet connection',
     backupChoice: 'Downloaded a backup', backupInterval: 'Every 7 Days', oldInterval: 'Daily', newInterval: 'Every 7 Days',
     exportType: 'PDF Report', logRange: 'Last 30 days', driveEmail: 'you@example.com', savedTo: 'your device and your Google Drive',
     recordTitle: 'Blood test.pdf', recordSize: '240 KB', importedName: 'Sample Person', importedEmail: 'sample@example.com', importedPhone: '03XX-XXXXXXX',
     settingsImported: 'Yes', backupVersion: '1.0.0', backupExportedAt: now, timestamp: now,
     alert: templateName === 'SUSPICIOUS_ACTIVITY' ? 'A wrong password was entered 5 times.' : 'A wrong PIN was entered 5 times.',
-    reading: { sys: 128, dia: 78, pulse: 72, glucoseValue: 96, glucoseCategory: 'fasting', glucoseUnit: 'mg/dL', timestamp: now },
-    oldProfile: { phone: '0300-0000000' }, newProfile: { phone: '0311-1111111' },
-    reminderTitle: 'Morning Reminder', reminderItems: ['Blood pressure', 'Pulse', 'Fasting glucose'],
+    reading: { ...(!/^(GLUCOSE|PULSE)_READING/.test(templateName) && { sys: 128, dia: 78 }), ...(!/^GLUCOSE_READING/.test(templateName) && { pulse: 72 }), ...(!/^(BP|PULSE)_READING/.test(templateName) && { glucoseValue: 96, glucoseCategory: 'fasting', glucoseUnit: 'mg/dL' }), timestamp: now },
+    detailChanges: [{ name: 'Phone Number', action: 'Changed', old: '0300-0000000', now: '0311-1111111' }, { name: 'Address', action: 'Added', old: '', now: 'Main Bazaar, Okara' }],
+    reminderTitle: 'Morning Reminder', reminderItems: ['Blood Pressure', 'Pulse', 'Fasting Glucose'],
     bpAvg: '124/78', bpHigh: '131/84', bpLow: '118/74', bpClass: 'Elevated', pulseAvg: 72, pulseHigh: 80, pulseLow: 66, pulseClass: 'Normal',
     fastingAvg: '96 mg/dL', fastingClass: 'Normal', totalReadings: 12, daysRecorded: 'You recorded on 6 of 7 days'
   };
@@ -501,7 +572,7 @@ async function sendEmailTemplate(templateName, userData, extraData) {
   } catch (e) {
     console.error(`Email ${templateName}:`, e?.message || e);
     // The Worker could not be reached, so it could not write the bell entry. Do it here.
-    root.mhjAddNotification?.(EMAIL_TEMPLATES[templateName] || 'Notification', 'The email for this could not be sent.', templateName);
+    root.mhjAddNotification?.(EMAIL_TEMPLATES[templateName] ? exactTitle(templateName, extraData || {}) : 'Notification', 'The email for this could not be sent.', templateName);
     return false;
   }
 }

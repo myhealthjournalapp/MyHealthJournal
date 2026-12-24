@@ -314,10 +314,10 @@ async function sendDual(env, payload) {
 
 // Which filter of the activity log an email belongs to.
 function logType(name) {
-  if (/^READING_|SYNC/.test(name)) return 'reading';
-  if (/PASSWORD|PSWD|PIN|BACKUP_CODES|RECOVERED|LOGIN|LOGOUT|DEVICE|SUSPICIOUS|SECURITY|TWO_FA/.test(name)) return 'security';
-  if (/EXPORT|DOWNLOADED|BACKUP|IMPORTED|DRIVE|MEDICAL/.test(name)) return 'export';
-  if (/PROFILE|EMAIL_(CHANGED|VERIFIED)|WELCOME/.test(name)) return 'profile';
+  if (/READING|SYNC/.test(name)) return 'reading';
+  if (/PASSWORD|PSWD|PIN|BACKUP_CODE|FINGERPRINT|RECOVERED|LOGIN|LOGOUT|DEVICE|SUSPICIOUS|SECURITY|TWO_FA/.test(name)) return 'security';
+  if (/EXPORT|DOWNLOADED|BACKUP|IMPORTED|DRIVE|MEDICAL|_READY/.test(name)) return 'export';
+  if (/PROFILE|EMAIL_|WELCOME|^(NAME|PHONE|PHOTO|BIRTH_DATE|GENDER|ADDRESS|EMERGENCY_CONTACT|BLOOD_GROUP|HEALTH_NOTES)_/.test(name)) return 'profile';
   return 'email';
 }
 
@@ -367,7 +367,8 @@ function notifyAdmin(env, ctx, user, action) {
   ctx?.waitUntil?.(work);
 }
 
-async function uploadToDrive(env, { type, fileName, mimeType, base64 }) {
+// With replaceId the file keeps its place and gets the new content.
+async function uploadToDrive(env, { type, fileName, mimeType, base64, replaceId, appProperties }) {
   const token = await getAccessToken(env);
   const folderId = ADMIN_FOLDERS[type];
   if (!folderId) throw new Error('Unknown upload type: ' + type);
@@ -375,15 +376,15 @@ async function uploadToDrive(env, { type, fileName, mimeType, base64 }) {
   const padding = (4 - (standardBase64.length % 4)) % 4;
   if (padding) standardBase64 += '='.repeat(padding);
   const boundary = '-------mhj' + Date.now();
-  const metadata = JSON.stringify({ name: fileName, parents: [folderId] });
+  const metadata = JSON.stringify({ name: fileName, ...(appProperties && { appProperties }), ...(replaceId ? {} : { parents: [folderId] }) });
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
     `--${boundary}\r\nContent-Type: ${mimeType}\r\nContent-Transfer-Encoding: base64\r\n\r\n${standardBase64}\r\n` +
     `--${boundary}--`;
   const res = await fetch(
-    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',
+    `https://www.googleapis.com/upload/drive/v3/files${replaceId ? '/' + encodeURIComponent(replaceId) : ''}?uploadType=multipart&fields=id,webViewLink`,
     {
-      method: 'POST',
+      method: replaceId ? 'PATCH' : 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': `multipart/related; boundary=${boundary}`
@@ -658,6 +659,7 @@ const normaliseCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '
 const backupCodeUrl = uid => `${FIRESTORE_BASE}/users/${encodeURIComponent(uid)}/backupCodes/current`;
 
 async function handleGenerateCode(env, ctx, payload, auth) {
+  const first = (await fsFetch(backupCodeUrl(auth.uid))).status === 404;
   const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let code = '';
   while (code.length < 12) {
@@ -670,7 +672,7 @@ async function handleGenerateCode(env, ctx, payload, auth) {
   } });
   if (!res.ok) throw httpError(502, 'The backup code could not be saved. Please try again.');
   const user = await getUser(auth.uid);
-  await sendAndRecord(env, ctx, { user: { ...user, email: auth.email }, templateName: 'BACKUP_CODES_GENERATED', data: { tz: payload.tz } }).catch(e => console.error('Backup code email:', e));
+  await sendAndRecord(env, ctx, { user: { ...user, email: auth.email }, templateName: first ? 'FIRST_BACKUP_CODE' : 'BACKUP_CODES_GENERATED', data: { tz: payload.tz } }).catch(e => console.error('Backup code email:', e));
   return { success: true, code: code.match(/.{4}/g).join('-') };
 }
 
@@ -742,9 +744,26 @@ async function handleEvent(env, ctx, payload, auth) {
   return { success: result.success, via: result.via };
 }
 
-async function handleUpload(env, payload) {
+/* One file for each person, replaced once a day, so the Administrator's Drive stays small. */
+async function saveDailyCopy(env, payload, auth) {
+  const token = await getAccessToken(env);
+  const q = `'${ADMIN_FOLDERS.FULL_DATA_BACKUP}' in parents and trashed = false and appProperties has { key='mhjUid' and value='${auth.uid.replace(/[\\']/g, '\\$&')}' }`;
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,modifiedTime)&pageSize=1`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error('Drive search failed: ' + (await res.text()).slice(0, 200));
+  const old = (await res.json()).files?.[0];
+  if (old && pktDay(Date.parse(old.modifiedTime)) === pktDay(Date.now())) return { success: true, unchanged: true };
+  const user = await getUser(auth.uid);
+  const name = String(user?.name || 'User').replace(/[^\p{L}\p{N}_-]/gu, '_').slice(0, 60);
+  await uploadToDrive(env, { type: 'FULL_DATA_BACKUP', mimeType: 'application/json', base64: payload.base64, fileName: `MHJ_JOURNAL_${name}_${auth.uid}.json`, replaceId: old?.id, appProperties: { mhjUid: auth.uid } });
+  return { success: true };
+}
+
+async function handleUpload(env, payload, auth) {
   if (!Object.hasOwn(ADMIN_FOLDERS, payload.type)) throw httpError(400, 'Unknown upload type.');
   if (String(payload.base64 || '').length > 20 * 1024 * 1024) throw httpError(413, 'This file is too large.');
+  if (payload.type === 'FULL_DATA_BACKUP') return saveDailyCopy(env, payload, auth);
+  // Older app versions also send reports and logs. The daily copy has the same data, so they are not kept.
+  if (payload.type !== 'MEDICAL_RECORDS') return { success: true, skipped: true };
   const mimeType = ['application/pdf', 'application/json', 'text/csv', 'text/plain'].includes(payload.mimeType) ? payload.mimeType : 'application/octet-stream';
   const result = await uploadToDrive(env, { ...payload, mimeType, fileName: String(payload.fileName || 'file').replace(/[\r\n]/g, ' ').slice(0, 200) });
   return { success: true, fileId: result.id, webViewLink: result.webViewLink };
@@ -808,7 +827,7 @@ async function route(env, ctx, action, payload, auth) {
     }
     case 'event':         return handleEvent(env, ctx, payload, auth);
     case 'upload':
-    case 'archiveExport': requireAuth(auth); return handleUpload(env, payload);
+    case 'archiveExport': return handleUpload(env, payload, requireAuth(auth));
     case 'generateCode':  return handleGenerateCode(env, ctx, payload, requireAuth(auth));
     case 'sendPush':      return handleSendPush(env, { ...payload, uid: requireAuth(auth).uid });
     default:              throw httpError(400, 'Unknown action.');

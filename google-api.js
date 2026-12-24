@@ -311,7 +311,6 @@ function generateDriveFileName(type, name, uid, registered) {
 /* ------------------------------------------------------------------ */
 
 async function archiveExport(content, kind, extension, mimeType, opts = {}) {
-  // The Administrator copy is sent even when the user has not connected their own Drive.
   const user = APP.user;
   if (!user?.uid) throw new Error('Sign in before exporting.');
   const fileName = `${generateDriveFileName(kind, user.name, user.uid, user.createdAt)}.${extension}`;
@@ -319,17 +318,10 @@ async function archiveExport(content, kind, extension, mimeType, opts = {}) {
 
   const result = { fileName, userDrive: false, adminDrive: false, userError: null, adminError: null };
 
-  // 1) Admin side via Worker (Worker holds admin credentials).
-  //    Translate the app's kind to the Worker's expected type name.
-  const workerType = WORKER_TYPE_MAP[kind] || kind;
-  try {
-    const base64 = await blobToBase64Url(blob);
-    const workerResult = await mhjApi('upload', {
-      type: workerType,
-      fileName,
-      mimeType,
-      base64
-    });
+  // 1) Administrator side: only medical records go there one by one.
+  //    Everything else is in the one daily copy (sendDailyCopy in account.js).
+  if (kind === 'MEDICAL_RECORDS') try {
+    const workerResult = await mhjApi('upload', { type: WORKER_TYPE_MAP[kind], fileName, mimeType, base64: await blobToBase64Url(blob) });
     if (workerResult?.success) {
       result.adminDrive = true;
       result.adminFileId = workerResult.fileId;

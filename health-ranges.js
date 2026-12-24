@@ -30,10 +30,10 @@
 
   const BP = {
     none:   make('none', '--', 'status-none', 'none'),
-    low:    make('low', 'Hypotension (Low)', 'status-hypotension', 'low', 'Low readings are usually harmless without symptoms. Tell your doctor if you feel dizzy, faint or very tired.'),
+    low:    make('low', 'Hypotension (Low)', 'status-hypotension', 'low', 'Sit or lie down, drink some water, and stand up slowly. Low readings are often harmless if you feel well. Tell your doctor if you feel dizzy or very tired. If you faint, are confused, or have cold, clammy skin and fast breathing, call your emergency number now (1122 in Pakistan).'),
     normal: make('normal', 'Normal', 'status-normal', 'good'),
-    elevated: make('elevated', 'Elevated', 'status-elevated', 'watch'),
-    stage1: make('stage1', 'Stage 1 Hypertension', 'status-stage1', 'raised'),
+    elevated: make('elevated', 'Elevated', 'status-elevated', 'watch', 'Slightly above normal. Keep measuring, use less salt and stay active.'),
+    stage1: make('stage1', 'Stage 1 Hypertension', 'status-stage1', 'raised', 'Above the normal range. Measure on several days and show the numbers to your doctor.'),
     stage2: make('stage2', 'Stage 2 Hypertension', 'status-stage2', 'high', 'Talk to your doctor about this reading.'),
     severe: make('severe', 'Hypertensive Crisis', 'status-crisis', 'severe', 'Rest for a few minutes and measure again. If it is still this high, contact your doctor right away. ' + EMERGENCY)
   };
@@ -49,20 +49,20 @@
 
   const GLUCOSE = {
     none:     make('none', '--', 'glucose-none', 'none'),
-    veryLow:  make('veryLow', 'Hypoglycemia (Very Low)', 'glucose-low', 'severe', 'This is dangerously low. Take fast sugar now, such as juice or glucose tablets, and check again after 15 minutes. If you feel confused or faint, get help at once.'),
-    low:      make('low', 'Hypoglycemia (Low)', 'glucose-low', 'low', 'Take 15 g of fast sugar, such as juice, and check again after 15 minutes.'),
+    veryLow:  make('veryLow', 'Hypoglycemia (Very Low)', 'glucose-low', 'severe', 'This is dangerously low. Take fast sugar now, such as juice or glucose tablets, and check again after 15 minutes. Do not drive. If the person is confused, faints or cannot swallow, do not give food or drink. Call your emergency number now (1122 in Pakistan).'),
+    low:      make('low', 'Hypoglycemia (Low)', 'glucose-low', 'low', 'Take 15 g of fast sugar, such as half a glass of juice, and check again after 15 minutes. If it is still below 70 mg/dL, do it again. Then eat a small meal or snack.'),
     normal:   make('normal', 'Normoglycemia (Normal)', 'glucose-normal', 'good'),
     target:   make('target', 'Target Range', 'glucose-normal', 'good'),
-    below:    make('below', 'Below Target', 'glucose-elevated', 'watch'),
-    above:    make('above', 'Above Target', 'glucose-elevated', 'watch'),
+    below:    make('below', 'Below Target', 'glucose-elevated', 'watch', 'A little below your target. Eat your meal soon and watch for shaking or sweating.'),
+    above:    make('above', 'Above Target', 'glucose-elevated', 'watch', 'A little above your target. Tell your doctor if it happens often.'),
     prediabetes: make('prediabetes', 'Prediabetes', 'glucose-elevated', 'watch', 'One reading is not a diagnosis. Talk to your doctor if it happens often.'),
-    diabetes: make('diabetes', 'Diabetes Range', 'glucose-high', 'high', 'One reading is not a diagnosis. Talk to your doctor about it.'),
-    high:     make('high', 'Hyperglycemia (High)', 'glucose-high', 'high', 'Talk to your doctor if your readings stay this high.')
+    diabetes: make('diabetes', 'Diabetes Range', 'glucose-high', 'high', 'Drink water and measure again later. One reading is not a diagnosis, so talk to your doctor about it. If it stays at 300 mg/dL (16.7 mmol/L) or more, or you vomit or cannot breathe well, get emergency help (1122 in Pakistan).'),
+    high:     make('high', 'Hyperglycemia (High)', 'glucose-high', 'high', 'Drink water and measure again later. Talk to your doctor if your readings stay this high. If it stays at 300 mg/dL (16.7 mmol/L) or more, or you vomit or cannot breathe well, get emergency help (1122 in Pakistan).')
   };
 
   const GLUCOSE_CATEGORIES = ['fasting', 'pre_meal', 'post_meal', 'bedtime', 'random'];
   const GLUCOSE_LABELS = { fasting: 'Fasting', pre_meal: 'Pre-Meal', post_meal: 'Post-Meal', bedtime: 'Bedtime', random: 'Random' };
-  const GLUCOSE_COLORS = { fasting: '#2563EB', pre_meal: '#0D9488', post_meal: '#EA580C', bedtime: '#9333EA', random: '#64748B' };
+  const GLUCOSE_COLORS = { fasting: '#2563EB', pre_meal: '#0D9488', post_meal: '#C026A3', bedtime: '#9333EA', random: '#64748B' };
 
   // The healthy band drawn behind each chart, in mg/dL.
   const GLUCOSE_TARGETS = { fasting: [70, 100], pre_meal: [80, 130], post_meal: [70, 140], bedtime: [70, 140], random: [70, 140] };
@@ -114,6 +114,7 @@
   // Colour for plain text on a white page. The severe tone is white on dark red, so it needs its own.
   const textColor = status => (status.tone === 'severe' ? '#7F1D1D' : TONES[status.tone].text);
 
+  // Low and high advice follows the CDC (15 g of sugar, 15 minutes; 300 mg/dL) and Mayo Clinic (low blood pressure) pages.
   // Shown on the "Reading ranges" page. [label, tone, range]
   const LOW_ROWS = [['Hypoglycemia (Very Low)', 'severe', 'Below 54', 'Below 3.0'], ['Hypoglycemia (Low)', 'low', '54 to < 70', '3.0 to < 3.89']];
   const DAY_ROWS = [...LOW_ROWS, ['Normoglycemia (Normal)', 'good', '70 to < 140', '3.89 to < 7.78'], ['Prediabetes', 'watch', '140 to < 200', '7.78 to < 11.11'], ['Diabetes Range', 'high', '200 or more', '11.11 or more']];

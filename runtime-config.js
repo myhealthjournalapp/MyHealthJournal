@@ -8,7 +8,7 @@ window.MHJ_CONFIG = {
 // If the browser shows a page from another version of the app, load the right page once.
 (() => {
   try {
-    if (document.documentElement.dataset.version === '3.0.0') return sessionStorage.removeItem('mhj:reloaded');
+    if (document.documentElement.dataset.version === '3.1.0') return sessionStorage.removeItem('mhj:reloaded');
     if (sessionStorage.getItem('mhj:reloaded')) return;
     sessionStorage.setItem('mhj:reloaded', '1');
     location.reload();

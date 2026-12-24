@@ -19,7 +19,8 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayKey = d => new Date(d).toDateString();
 const daysAgo = n => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
-const fmtTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const fmtTime = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const fmtShort = d => new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); // only under the chart
 const fmtDate = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const fmtBorn = d => new Date(d + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); // May 12, 1985
 function fmtDay(d) {
@@ -54,10 +55,13 @@ const emptyState = (name, title, text, action = '') =>
   `<div class="empty"><span class="art">${avatarHTML()}${icon(name)}</span><svg class="beat" viewBox="0 0 200 34" aria-hidden="true"><path pathLength="1" d="M2 18h58l7-5 7 5h16l8-14 11 26 8-17 6 5h75"/></svg><h2>${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;
 const waiting = text => `<div class="waiting" role="status"><svg class="beat loop" viewBox="0 0 200 34" aria-hidden="true"><path pathLength="1" d="M2 18h58l7-5 7 5h16l8-14 11 26 8-17 6 5h75"/></svg>${esc(text)}</div>`;
 
-function adviceBox(status) {
+/* A closed line that opens on tap. `open` shows it at once, only right after a dangerous reading was saved. */
+const isUrgent = (s, r) => s.tone === 'severe' || ['veryLow', 'veryHigh'].includes(s.key) || (['diabetes', 'high'].includes(s.key) && !!r && hasGlucose(r) && glucoseMg(r) >= 300);
+const NOTE_TITLES = { veryLow: 'Very Low: What to Do', low: 'Low: What to Do', severe: 'Very High: What to Do', veryHigh: 'Very High: What to Do', stage2: 'High: What to Do', high: 'High: What to Do', diabetes: 'High: What to Do' };
+function adviceBox(status, r, open = false, name = '') {
   if (!status.advice) return '';
-  const urgent = status.tone === 'severe';
-  return `<div class="advice tone-${status.tone}"${urgent ? ' role="alert"' : ''}>${icon(urgent ? 'alert' : 'info')}<div>${esc(status.advice)}${urgent ? `<br><a href="tel:${EMERGENCY_NUMBER}">Call ${EMERGENCY_NUMBER}</a>` : ''}</div></div>`;
+  const urgent = isUrgent(status, r), title = urgent && !status.key.startsWith('very') ? 'Very High: What to Do' : NOTE_TITLES[status.key] || 'What This Means';
+  return `<details class="note-line${urgent ? ' urgent' : ''}"${open && urgent ? ' open' : ''}><summary>${icon(urgent ? 'alert' : 'info')}${name && name + (title.startsWith('What') ? ': ' : ' ')}${title}${icon('down')}</summary><div><p>${esc(status.advice)}</p>${status.advice.includes(EMERGENCY_NUMBER) ? `<a class="btn secondary compact" href="tel:${EMERGENCY_NUMBER}">${icon('phone')}Call ${EMERGENCY_NUMBER}</a>` : ''}</div></details>`;
 }
 
 /* ---------- Messages at the top of the screen ---------- */
@@ -167,25 +171,19 @@ const INFO = {
   'Blood Pressure': 'Systolic, the first number, is the push when your heart beats. Diastolic, the second number, is the push between beats. Normal is 90 to 120 over 60 to 80 mmHg.',
   'Blood Glucose': 'The sugar in your blood. The normal range depends on when you measure, so each timing has its own numbers.',
   Pulse: 'How many times your heart beats in one minute (BPM). At rest, 60 to 100 is normal for most adults.',
-  Summary: 'Your average, highest, lowest and number of readings. Choose Today or Last 7 Days, then BP, Glucose or Pulse. Glucose timings are never mixed.',
   'Measurement Score': 'Shows how regularly you record, not how healthy you are. Every day needs BP 3 times, Pulse 3 times, Fasting 1 time and Post-Meal 3 times. Pre-Meal, Bedtime and Random are optional and do not change the score.',
-  Details: 'You can add what was going on when you measured, such as symptoms, food or medicine. It helps your doctor. You can leave it empty.',
-  History: 'All your readings for the dates you chose. Tap one to see, change or delete it. Tap Select to export or delete several together.',
-  Chart: 'Each point is one reading. Tap a point to read it. The green area is the normal or target range.',
-  Numbers: 'Average, highest and lowest for the dates and type you chose above.',
-  Ranges: 'How many of your readings were low, normal or high.',
-  Readings: 'Your newest readings for these dates. See All opens History with the same dates and type.',
-  Profile: 'The orange ring shows how much of your profile is filled. An orange sign means your email is verified. If the sign is grey, tap it to verify.',
-  Contact: 'Your primary email is for login and all messages. Your recovery email gets a copy of security emails, in case you lose the first one.',
-  Personal: 'Your name, date of birth and gender are printed on your reports.',
-  'Address & Emergency': 'Who should be called, your address and your blood group. They are printed on your PDF report.',
-  'Health Notes': 'Allergies, conditions and medicines your doctor should know. They are printed on your PDF report.',
+  History: 'All your readings for the dates you chose. Tap a reading to select it, then export or delete one or several. Tap the arrow to see or change it.',
+  Trends: [['Chart', 'Each point is one reading. Tap a point to read it. The green area is the normal or target range.'], ['Numbers', 'Average, highest and lowest for the dates and type you chose above.'], ['Ranges', 'How many of your readings were low, normal or high.'], ['Readings', 'Your newest readings for these dates. The arrow opens History with the same dates and type.']],
+  Record: [['Details', 'You can add what was going on when you measured, such as symptoms, food or medicine. It helps your doctor. You can leave it empty.'], ['Date & Time', 'The time is now. Change it if you measured earlier.']],
+  Profile: [['Your Picture', 'The orange ring shows how much of your profile is filled.'], ['Contact', 'Your primary email is for login and all messages. Your recovery email gets a copy of security emails, in case you lose the first one. An orange sign means the email is verified. If the sign is grey, tap it to verify.'], ['Personal', 'Your name, date of birth and gender are printed on your reports.'], ['Address & Emergency', 'Who should be called, your address and your blood group. They are printed on your PDF report.'], ['Health Notes', 'Allergies, conditions and medicines your doctor should know. They are printed on your PDF report.']],
   'Backup Code': 'A 12-character code that opens your account if you cannot get emails. It works once. Keep it on paper or in another safe place.',
-  Files: 'PDF is for your doctor. CSV opens in Excel or Google Sheets. The Backup File holds everything, so you can bring it back later.',
-  'Google Drive': 'Connect your own Google Drive to keep copies there. Google ends the connection after 1 hour, so the app may ask again.'
+  'Backup & Exports': [['Files', 'PDF is for your doctor. CSV opens in Excel or Google Sheets. The Backup File holds everything, so you can bring it back later.'], ['Google Drive', 'Connect your own Google Drive to keep copies there. Google ends the connection after 1 hour, so the app may ask again.']]
 };
 const infoButton = key => `<button type="button" class="info" data-info="${esc(key)}" aria-label="What is this? ${esc(key)}">${icon('info')}</button>`;
-const showInfo = key => ask({ title: key, text: INFO[key], html: ['Blood Pressure', 'Blood Glucose', 'Pulse', 'Ranges', 'Chart'].includes(key) ? '<p class="note">This is information, not a diagnosis.</p>' : '', confirm: '', cancel: '' });
+const showInfo = key => ask({
+  title: key, text: Array.isArray(INFO[key]) ? '' : INFO[key], confirm: '', cancel: '',
+  html: (Array.isArray(INFO[key]) ? `<dl class="info-list">${INFO[key].map(([t, x]) => `<div><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>` : '') + (['Blood Pressure', 'Blood Glucose', 'Pulse', 'Trends'].includes(key) ? '<p class="note">This is information, not a diagnosis.</p>' : '')
+});
 
 /* Resolves with the field values, or null when closed. onConfirm may throw: the message then shows in the window. */
 function ask({ title, text = '', html = '', confirm = 'OK', cancel = 'Cancel', danger = false, setup, onConfirm }) {
@@ -196,6 +194,7 @@ function ask({ title, text = '', html = '', confirm = 'OK', cancel = 'Cancel', d
     d.innerHTML = `<form novalidate><button type="button" class="icon-btn sheet-x" data-cancel aria-label="Close">${icon('close')}</button><div class="sheet-head"><h2 id="sheetTitle">${esc(title)}</h2>${text ? `<p class="lead">${esc(text)}</p>` : ''}</div>${html}<p class="error" id="sheetError" role="alert"></p>
       <div class="actions${cancel && confirm ? '' : ' single'}"${cancel || confirm ? '' : ' hidden'}>${cancel ? `<button type="button" class="btn secondary" data-cancel>${esc(cancel)}</button>` : ''}${confirm ? `<button class="btn ${danger ? 'danger' : 'primary'}">${esc(confirm)}</button>` : ''}</div></form>`;
     document.body.append(d);
+    mhjKeys.prepare(d);
     let result = null;
     const end = () => { if (d.open) d.close(); d.remove(); resolve(result); };
     d.finish = value => {
@@ -262,11 +261,13 @@ function showPage(name, param = null, back = false) {
   pageParam = param;
   const isRoot = page.hasAttribute('data-root'), bare = page.hasAttribute('data-bare');
   $id('pageTitle').textContent = page.dataset.title;
+  $id('pageInfo').hidden = !page.dataset.infoPage;
+  if (page.dataset.infoPage) { $id('pageInfo').dataset.info = page.dataset.infoPage; $id('pageInfo').setAttribute('aria-label', `What is this? ${page.dataset.infoPage}`); }
   $id('backBtn').hidden = isRoot || !page.dataset.back;
   $id('topLogo').hidden = name !== 'home';
   $id('topbar').hidden = bare && !page.dataset.back;
   $id('bellBtn').hidden = NO_BELL.includes(name) || name === 'notifications';
-  $id('topFace').hidden = NO_BELL.includes(name) || !APP.isLoggedIn || name === 'profile';
+  $id('topFace').hidden = NO_BELL.includes(name) || !APP.isLoggedIn || ['profile', 'record'].includes(name);
   if (!$id('topFace').hidden) $id('topFace').innerHTML = avatarHTML();
   const showNav = APP.isLoggedIn && !NO_BELL.includes(name) && name !== 'record' && name !== 'result';
   $id('nav').hidden = !showNav;
@@ -278,10 +279,6 @@ function showPage(name, param = null, back = false) {
   if (before !== name || !back) scrollTo(0, 0);
   renderers[name]?.(param);
   for (const s of $$('.segmented', page)) moveThumb(s);
-  for (const box of $$('.chip-scroll', page)) {
-    const on = box.querySelector('[aria-pressed=true]');
-    box.scrollLeft = on ? on.offsetLeft - 16 : 0;
-  }
   if (before && before !== name) $id('main').focus({ preventScroll: true });
 }
 
@@ -341,7 +338,7 @@ function hideLock() {
   if ($id('lock').open) $id('lock').close();
 }
 
-/* null shows the two large buttons. 'pin' and 'password' slide up from below. */
+/* null shows the login screen. 'pin' and 'password' slide up from below. */
 function lockMode(mode) {
   const current = firebase.auth().currentUser;
   $id('pinForm').hidden = mode !== 'pin';
@@ -349,24 +346,33 @@ function lockMode(mode) {
   $id('lockShade').hidden = !mode;
   $id('lockEmail').value = current?.email || '';
   $id('lockPin').value = $id('lockPassword').value = '';
+  drawPins();
   setError('lockPin'); setError('lockPassword');
   if (mode) $id(mode === 'pin' ? 'lockPin' : 'lockPassword').focus();
 }
 
-/* The fingerprint button shows only on phones that can do it. */
+/* Five dots that fill while the PIN is typed. */
+function drawPins() {
+  const n = $id('lockPin').value.length;
+  $$('.pins span').forEach((s, i) => { s.classList.toggle('full', i < n); s.classList.toggle('next', i === n); });
+}
+
+/* The fingerprint button always shows. On a phone without it, a tap explains why. */
 async function drawFinger(id, uid) {
   const can = await fingerPossible();
-  $id(id).hidden = !can;
+  $id(id).dataset.can = can ? '1' : '';
   $id(id).dataset.ready = can && uid && hasFinger(uid) ? '1' : '';
 }
 
 async function afterUnlock() {
+  mhjKeys.hide();
   if (APP.isLoggedIn) { hideLock(); window.mhjRefresh(); checkAutoBackup(); return; }
   await hydrateUser(firebase.auth().currentUser);
   scheduleLock();
   enterApp();
 }
 
+const NO_FINGER = 'Fingerprint does not work in this browser or phone. Please use your PIN or password.';
 let pinBusy = false;
 async function tryPin() {
   if (pinBusy) return;
@@ -379,7 +385,7 @@ async function tryPin() {
     console.error('PIN:', e.message);
     navigator.vibrate?.(80);
     if (uid && pinBlocked(uid)) { lockMode('password'); setError('lockPassword', plainError(e)); }
-    else { $id('lockPin').value = ''; setError('lockPin', plainError(e)); }
+    else { $id('lockPin').value = ''; drawPins(); setError('lockPin', plainError(e)); }
   } finally { pinBusy = false; }
 }
 
@@ -389,6 +395,7 @@ function setupLock() {
   lock.addEventListener('close', () => { if (APP.locked) lock.showModal(); });
   input.addEventListener('input', () => {
     input.value = input.value.replace(/\D/g, '').slice(0, 5);
+    drawPins();
     setError('lockPin');
     if (input.value.length === 5) setTimeout(() => { if (input.value.length === 5) tryPin(); }, 120); // one entry counts once
   });
@@ -411,6 +418,7 @@ function setupLock() {
     lockMode('pin');
   });
   $id('lockFinger').addEventListener('click', e => {
+    if (!e.currentTarget.dataset.can) return showToast(NO_FINGER);
     if (!e.currentTarget.dataset.ready) return showToast('Open the app with your PIN or password once. Then turn on Fingerprint in Profile, Security.');
     busy(e.currentTarget, async () => { await unlockWithFinger(); await afterUnlock(); });
   });
@@ -462,7 +470,7 @@ function setupEntry() {
   const first = text => { showToast(text); openLogin(); };
   $id('entryLogin').addEventListener('click', () => openLogin());
   $id('entryPinTile').addEventListener('click', () => first('You are logged out. Log in once with your email and password. After that, your PIN opens the app.'));
-  $id('entryFinger').addEventListener('click', () => first('You are logged out. Log in once with your email and password. After that, your fingerprint can open the app.'));
+  $id('entryFinger').addEventListener('click', e => !e.currentTarget.dataset.can ? showToast(NO_FINGER) : first('You are logged out. Log in once with your email and password. After that, your fingerprint can open the app.'));
   $id('entryRegister').addEventListener('click', () => go('register'));
   $id('entrySwitch').addEventListener('click', () => openLogin(true));
   $id('entryChangePin').addEventListener('click', () => go('forgot', { kind: 'pin' }));
@@ -737,9 +745,9 @@ function metricCard(key) {
   const values = same.map(x => (key === 'bp' ? x.sys : key === 'pulse' ? x.pulse : glucoseMg(x)));
   const value = key === 'bp' ? `${r.sys}/${r.dia}` : key === 'pulse' ? r.pulse : r.glucoseValue, status = m.status(r);
   const recent = Date.now() - new Date(r.timestamp) < 86400000;
-  return `<section class="card metric hero-${key}"><h2 class="card-title${key === 'pulse' ? ' kind-beat' : ''}">${icon(m.icon)}${m.name}${infoButton(m.name)}<button type="button" class="go" data-trend="${key}">See Trends</button></h2>
+  return `<section class="card metric hero-${key}" data-trend="${key}"><h2 class="card-title${key === 'pulse' ? ' kind-beat' : ''}">${icon(m.icon)}${m.name}${infoButton(m.name)}<button type="button" class="icon-btn arrow" data-trend="${key}" aria-label="${m.name} Trends">${icon('next')}</button></h2>
     <div class="between"><p class="big"><span>${esc(value)}</span><small>${esc(key === 'glucose' ? r.glucoseUnit || 'mg/dL' : m.unit)}</small></p>${sparkline(values, m.color)}</div>${meter(key, r)}
-    <div class="between">${pill(status)}<span class="when">${key === 'glucose' ? GLUCOSE_LABELS[r.glucoseCategory] + ', ' : ''}${fmtWhen(r.timestamp)}</span></div>${recent ? adviceBox(status) : ''}</section>`;
+    <div class="between">${pill(status)}<span class="when">${key === 'glucose' ? GLUCOSE_LABELS[r.glucoseCategory] + ', ' : ''}${fmtWhen(r.timestamp)}</span></div>${recent ? adviceBox(status, r) : ''}</section>`;
 }
 
 function summaryHTML() {
@@ -752,8 +760,8 @@ function summaryHTML() {
     ? `<ul class="windows">${[['Morning', 'sunrise', '6 AM – 12 PM'], ['Afternoon', 'sun', '12 – 5 PM'], ['Evening', 'moon', '5 PM – 6 AM']].map(([name, sign, hours]) => { const c = rows.filter(r => partOfDay(new Date(r.timestamp)) === name).length; return `<li class="${c ? 'done' : ''}">${icon(sign)}<b>${name}</b><small>${hours}</small><span>${c ? `${c} Done` : hourNow < start[name] ? 'Later' : 'Pending'}</span></li>`; }).join('')}</ul>`
     : `<div class="days">${[6, 5, 4, 3, 2, 1, 0].map((d, i) => { const day = daysAgo(d), c = rows.filter(r => dayKey(r.timestamp) === dayKey(day)).length; return `<span>${day.toLocaleDateString('en-GB', { weekday: 'short' })}<b class="${c ? '' : 'none'}" style="--d:${i}">${c}</b></span>`; }).join('')}</div><p class="hint">Readings on each day.</p>`;
   const score = measurementScore(all, range);
-  return `<section class="card summary"><h2 class="card-title">Summary${infoButton('Summary')}</h2>${tab('range', [[1, 'Today'], [7, 'Last 7 Days']], range)}${tab('metric', Object.entries(METRICS).map(([k, x]) => [k, x.short]), metric)}
-    ${metric === 'glucose' ? `<div class="chip-scroll" role="group" aria-label="Glucose timing" data-view="timing">${GLUCOSE_CATEGORIES.map(c => `<button type="button" class="chip" data-value="${c}" aria-pressed="${c === homeView.timing}">${GLUCOSE_LABELS[c]}</button>`).join('')}</div>` : ''}
+  return `<section class="card summary"><h2 class="card-title">Summary</h2>${tab('range', [[1, 'Today'], [7, 'Last 7 Days']], range)}${tab('metric', Object.entries(METRICS).map(([k, x]) => [k, x.short]), metric)}
+    ${metric === 'glucose' ? `<div class="chip-grid" role="group" aria-label="Glucose timing" data-view="timing">${GLUCOSE_CATEGORIES.map(c => `<button type="button" class="chip" data-value="${c}" aria-pressed="${c === homeView.timing}">${GLUCOSE_LABELS[c]}</button>`).join('')}</div>` : ''}
     <div><small>Average</small><p class="big"><span>${n.average}</span><small>${esc(unit)}</small></p></div>
     <dl class="stats"><div><dt>Highest</dt><dd>${n.highest}</dd></div><div><dt>Lowest</dt><dd>${n.lowest}</dd></div><div><dt>Readings</dt><dd>${rows.length}</dd></div></dl>${below}</section>
     <details class="card slim score"${homeView.score ? ' open' : ''}><summary>Measurement Score${infoButton('Measurement Score')}${icon('down')}</summary><div class="score-list"><div class="between"><p class="big"><span>${score.percent}%</span><small>${range === 1 ? 'Today' : 'Last 7 Days'}</small></p>${pill(score)}</div>
@@ -764,24 +772,31 @@ function summaryHTML() {
 function drawSummary() {
   const box = $id('homeSummary');
   if (!box) return;
-  const left = box.querySelector('.chip-scroll')?.scrollLeft || 0;
   box.innerHTML = summaryHTML();
   for (const s of $$('.segmented', box)) moveThumb(s);
-  const chips = box.querySelector('.chip-scroll'), on = chips?.querySelector('[aria-pressed=true]');
-  if (chips) { chips.scrollLeft = left; const want = on.offsetLeft - 16; if (want < left || on.offsetLeft + on.offsetWidth > left + chips.clientWidth - 34) chips.scrollLeft = want; }
 }
 
+/* The clock on Home runs, so the seconds are true. */
+function tickClock() {
+  if (document.hidden || APP.currentScreen !== 'home') return;
+  const now = new Date();
+  $id('homeDate').textContent = `${now.toLocaleDateString('en-GB', { weekday: 'short' })}, ${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${fmtTime(now)}`;
+}
+setInterval(tickClock, 1000);
+
+let homeSeen = false;
 renderers.home = () => {
   const hour = new Date().getHours(), body = $id('homeBody'), parts = [];
   $id('homeGreeting').textContent = hour >= 4 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : 'Good Evening';
   $id('homeName').textContent = APP.user.name || '';
-  $id('homeDate').textContent = `${new Date().toLocaleDateString('en-GB', { weekday: 'short' })}, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${fmtTime(new Date())}`;
+  tickClock();
   if (!hasPin(APP.user.uid) && !localStorage.getItem('mhj:noPinHint:' + APP.user.uid)) {
     parts.push(`<div class="notice"><p>Set a PIN to open the app faster on this phone.</p><button type="button" class="go" data-act="set-pin">Set PIN</button><button type="button" class="icon-btn" data-act="hide-pin-hint" aria-label="Hide this">${icon('close')}</button></div>`);
   }
-  parts.push(metricCard('bp'), metricCard('glucose'), metricCard('pulse'), `<button type="button" class="btn primary" data-go="record">${icon('plus')}Record Measurement</button>`, '<div id="homeSummary" class="sections"></div>');
+  parts.push(metricCard('bp'), metricCard('glucose'), metricCard('pulse'), '<div id="homeSummary" class="sections"></div>');
   body.innerHTML = parts.join('');
-  body.classList.add('stagger');
+  body.classList.toggle('stagger', !homeSeen); // the cards rise once, later visits are instant
+  homeSeen = true;
   [...body.children].forEach((c, i) => c.style.setProperty('--i', i));
   drawSummary();
 };
@@ -837,7 +852,7 @@ function drawChart(box, { unit, bands, series, low, separate }, { height = 240 }
   const ticks = [];
   for (let v = y0; v <= y1 + step / 2; v += step) ticks.push(Math.round(v * 10) / 10);
   const oneDay = dayKey(x0) === dayKey(x1);
-  const xLabel = t => (oneDay ? fmtTime(t) : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+  const xLabel = t => (oneDay ? fmtShort(t) : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
   // Names stand at the line ends. When the ends are close, they are moved apart.
   const ends = series.map(s => ({ s, y: Y(s.points.at(-1)[1]) })).sort((a, b) => a.y - b.y);
   if (ends[1] && ends[1].y - ends[0].y < 16) { const mid = (ends[0].y + ends[1].y) / 2; ends[0].y = mid - 8; ends[1].y = mid + 8; }
@@ -953,7 +968,9 @@ function readingRow(r, plain, withDay) {
   if (hasBP(r)) row('bp', `${r.sys}/${r.dia}`, 'mmHg');
   if (hasGlucose(r)) row('glucose', r.glucoseValue, r.glucoseUnit || 'mg/dL'), more.push(GLUCOSE_LABELS[r.glucoseCategory]);
   if (hasPulse(r)) lines.length ? more.push(`Pulse ${r.pulse}, ${pulseOf(r).label}`) : row('pulse', r.pulse, 'BPM');
-  return `<button type="button" class="reading" data-id="${esc(id)}"${choose ? ` aria-pressed="${selected.has(id)}"` : ''}>${choose ? `<span class="check">${icon('check')}</span>` : ''}<span class="main">${lines.join('')}<small>${esc(more.join(' · '))}</small></span>${choose ? '' : icon('next')}</button>`;
+  const main = `<span class="main">${lines.join('')}<small>${esc(more.join(' · '))}</small></span>`;
+  if (plain) return `<button type="button" class="reading" data-id="${esc(id)}">${main}${icon('next')}</button>`;
+  return `<div class="reading two-part${selected.has(id) ? ' on' : ''}" data-id="${esc(id)}"><button type="button" class="pick" aria-pressed="${selected.has(id)}">${choose ? `<span class="check">${icon('check')}</span>` : ''}${main}</button><button type="button" class="icon-btn arrow" data-open aria-label="Open this reading">${icon('next')}</button></div>`;
 }
 
 const historyTypes = { all: () => true, bp: r => hasBP(r) || hasPulse(r), glucose: hasGlucose };
@@ -962,9 +979,7 @@ const seven = prefix => (APP.readings.length && dateChoice[prefix].choice === '1
 renderers.history = () => {
   const { from, to } = rangeOf('history');
   const type = pressedValues('historyFilter')[0], rows = getReadingsInRange(from, to).filter(historyTypes[type]).sort(byNewest), list = $id('historyList');
-  $id('historyCount').textContent = plural(rows.length, 'Reading');
-  $id('historySelect').hidden = !rows.length;
-  $id('historySelect').textContent = selecting ? 'Done' : 'Select';
+  $id('historyCount').textContent = plural(rows.length, 'Reading') + (rows.length && !selecting ? ' · Tap one to select it' : '');
   if (!rows.length) {
     const what = { all: 'Readings', bp: 'BP or Pulse', glucose: 'Glucose' }[type];
     list.innerHTML = APP.readings.length
@@ -973,7 +988,6 @@ renderers.history = () => {
   } else {
     const days = new Map();
     for (const r of rows.slice(0, historyShown)) { const k = dayKey(r.timestamp); days.set(k, [...(days.get(k) || []), r]); }
-    list.className = 'stagger';
     list.innerHTML = [...days.values()].map((day, i) => `<section class="day" style="--i:${i}"><h2>${fmtDay(day[0].timestamp)}</h2><div class="card">${day.map(r => readingRow(r)).join('')}</div></section>`).join('');
   }
   $id('historyMore').hidden = rows.length <= historyShown;
@@ -1013,17 +1027,20 @@ async function deleteReadings(rows) {
 function setupHistory() {
   setupRange('history', () => { historyShown = 30; stopSelecting(); renderers.history(); });
   $id('historyFilter').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('historyFilter', [e.target.dataset.value]); historyShown = 30; stopSelecting(); renderers.history(); } });
-  $id('historyTrends').addEventListener('click', () => { setRange('trend', { ...dateChoice.history }); go('trends', { metric: { all: 'bp' }[pressedValues('historyFilter')[0]] || pressedValues('historyFilter')[0] }); });
   $id('trendBody').addEventListener('click', e => { const row = e.target.closest('.reading'); if (row) go('detail', row.dataset.id); });
   document.addEventListener('click', e => { const p = e.target.dataset?.seven; if (p) { setRange(p, { choice: '7' }); renderers[p === 'trend' ? 'trends' : 'history'](); } });
   $id('historyMore').addEventListener('click', () => { historyShown += 30; renderers.history(); });
-  $id('historySelect').addEventListener('click', () => { selecting ? stopSelecting() : (selecting = true); renderers.history(); });
+  $id('bulkClose').addEventListener('click', () => { stopSelecting(); renderers.history(); });
   $id('historyList').addEventListener('click', e => {
     const row = e.target.closest('.reading');
     if (!row) return;
-    if (!selecting) return go('detail', row.dataset.id);
-    selected.has(row.dataset.id) ? selected.delete(row.dataset.id) : selected.add(row.dataset.id);
-    row.setAttribute('aria-pressed', selected.has(row.dataset.id));
+    const id = row.dataset.id, before = selecting;
+    if (e.target.closest('[data-open]')) return go('detail', id);
+    selected.has(id) ? selected.delete(id) : selected.add(id);
+    selecting = selected.size > 0;
+    if (selecting !== before) return renderers.history();
+    row.classList.toggle('on', selected.has(id));
+    row.querySelector('.pick').setAttribute('aria-pressed', selected.has(id));
     drawBulk();
   });
   const chosen = () => APP.readings.filter(r => selected.has(readingKey(r)));
@@ -1053,8 +1070,8 @@ renderers.detail = id => {
   const none = v => !v || ['Not applicable', 'None'].includes(v);
   const facts = [['Time', fmtWhen(r.timestamp)], ['Symptoms', wordsFor('symptoms', r)], ['Position', wordsFor('position', r)], ['Arm', r.arm], ['Medicine', wordsFor('medication', r)], ['Meal', wordsFor('meal', r)], ['Activity', wordsFor('activity', r)], ['Food & Drink', wordsFor('intake', r)], ['Note', r.extraNote], ['Changed', r.revisions?.length ? `${plural(r.revisions.length, 'time')}, last on ${fmtDate(r.revisions.at(-1).editedAt)}` : '']].filter(([, v]) => !none(v));
   $id('detailBody').className = 'sections';
-  $id('detailBody').innerHTML = measures.map(([key, name, value, unit, s]) => `<section class="card metric hero-${key}"><h2 class="card-title">${icon(METRICS[key].icon)}${esc(name)}</h2><div class="between"><p class="big"><span>${esc(value)}</span><small>${esc(unit)}</small></p>${pill(s)}</div>${meter(key, r)}${adviceBox(s)}</section>`).join('')
-    + `<dl class="card facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><div class="actions"><button type="button" class="btn secondary" data-act="edit-reading">${icon('edit')}Edit</button><button type="button" class="btn secondary danger-text" data-act="delete-reading">${icon('trash')}Delete</button></div>`;
+  $id('detailBody').innerHTML = measures.map(([key, name, value, unit, s]) => `<section class="card metric hero-${key}"><h2 class="card-title">${icon(METRICS[key].icon)}${esc(name)}${infoButton(METRICS[key].name)}</h2><div class="between"><p class="big"><span>${esc(value)}</span><small>${esc(unit)}</small></p>${pill(s)}</div>${meter(key, r)}${adviceBox(s, r)}</section>`).join('')
+    + `<dl class="card facts">${facts.map(([k, v]) => `<div${String(v).length > 26 ? ' class="long"' : ''}><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><div class="actions"><button type="button" class="btn secondary" data-act="edit-reading">${icon('edit')}Edit</button><button type="button" class="btn secondary danger-text" data-act="delete-reading">${icon('trash')}Delete</button></div>`;
 };
 
 /* ================================================================== */
@@ -1073,9 +1090,9 @@ function trendCards({ metric, title, unit, rows, chart, statusOf, numbers, what,
   const recorded = new Set(rows.map(r => dayKey(r.timestamp))).size, need = EXPECTED[what] * days;
   const box = document.createElement('div');
   box.className = 'sections';
-  box.innerHTML = `<section class="card chart-card hero-${metric}"><h2 class="card-title">${icon(METRICS[metric].icon)}${esc(title)}${infoButton('Chart')}<span class="light" style="margin-left:auto">${esc(unit)}</span></h2><div class="legend">${chart.series.length > 1 ? chart.series.map(s => `<span><i style="--c:${s.color}"></i>${s.name}</span>`).join('') : ''}${band ? `<span><i class="area${chart.low ? ' low' : ''}"></i>${band}</span>` : ''}</div><div data-chart></div></section>
-    ${numbers ? `<section class="card stack"><h2 class="card-title">Numbers${infoButton('Numbers')}</h2><dl class="stats"><div><dt>Average</dt><dd>${numbers.average}</dd></div><div><dt>Highest</dt><dd>${numbers.highest}</dd></div><div><dt>Lowest</dt><dd>${numbers.lowest}</dd></div></dl><p class="light">${plural(rows.length, 'Reading')} on ${plural(recorded, 'Day')}${need ? ` · Measurement Score ${Math.min(100, Math.round(rows.length / need * 100))}%` : ''}</p></section>` : ''}
-    <section class="card"><h2 class="card-title">Ranges${infoButton('Ranges')}</h2><div class="bars">${bars.map(({ s, n }) => `<div><span>${esc(s.label)}</span><b>${n} of ${rows.length}</b><div class="track"><i style="--w:${n / rows.length * 100}%;--c:${BAR_COLOR[s.tone]}"></i></div></div>`).join('')}</div></section>`;
+  box.innerHTML = `<section class="card chart-card"><h2 class="card-title">${icon(METRICS[metric].icon)}${esc(title)}${infoButton(METRICS[metric].name)}<span class="light" style="margin-left:auto">${esc(unit)}</span></h2><div class="legend">${chart.series.length > 1 ? chart.series.map(s => `<span><i style="--c:${s.color}"></i>${s.name}</span>`).join('') : ''}${band ? `<span><i class="area${chart.low ? ' low' : ''}"></i>${band}</span>` : ''}</div><div data-chart></div></section>
+    ${numbers ? `<section class="card stack"><h2 class="card-title">Numbers</h2><dl class="stats"><div><dt>Average</dt><dd>${numbers.average}</dd></div><div><dt>Highest</dt><dd>${numbers.highest}</dd></div><div><dt>Lowest</dt><dd>${numbers.lowest}</dd></div></dl><p class="light">${plural(rows.length, 'Reading')} on ${plural(recorded, 'Day')}${need ? ` · Measurement Score ${Math.min(100, Math.round(rows.length / need * 100))}%` : ''}</p></section>` : ''}
+    <section class="card"><h2 class="card-title">Ranges</h2><div class="bars">${bars.map(({ s, n }) => `<div><span>${esc(s.label)}</span><b>${n} of ${rows.length}</b><div class="track"><i style="--w:${n / rows.length * 100}%;--c:${BAR_COLOR[s.tone]}"></i></div></div>`).join('')}</div></section>`;
   $id('trendBody').append(box);
   drawChart(box.querySelector('[data-chart]'), chart);
 }
@@ -1087,6 +1104,7 @@ renderers.trends = param => {
   }
   const metric = pressedValues('trendMetric')[0], { from, to } = rangeOf('trend'), rows = getReadingsInRange(from, to);
   const days = measurementDays(rows, from, to), body = $id('trendBody'), wants = m => metric === m || metric === 'all';
+  $id('trendMetric').after($id('trendTiming')); // it stands above the glucose chart, wherever that is
   body.innerHTML = '';
   const show = { bp: rows.filter(hasBP), pulse: rows.filter(hasPulse), glucose: rows.filter(hasGlucose) }, unit = chosenUnit();
   const timingBox = $id('trendTiming');
@@ -1099,17 +1117,19 @@ renderers.trends = param => {
   }
   if (wants('bp') && show.bp.length) trendCards({ metric: 'bp', what: 'bp', title: 'Blood Pressure', unit: 'mmHg', rows: show.bp, chart: bpChart(show.bp), statusOf: bpOf, numbers: numbersOf('bp', show.bp), days, band: 'Normal' });
   if (wants('glucose') && show.glucose.length) {
+    if (metric === 'all') body.append(timingBox);
     const list = trendTiming === 'all' ? show.glucose : show.glucose.filter(r => r.glucoseCategory === trendTiming), name = GLUCOSE_LABELS[trendTiming];
     if (trendTiming === 'all') trendCards({ metric: 'glucose', title: 'All Timings', unit, rows: list, chart: allGlucoseChart(list, unit), statusOf: glucoseOf, days, band: 'Hypoglycemia (Low)' });
     else if (list.length) {
       const chart = glucoseChart(list, trendTiming, unit);
-      trendCards({ metric: 'glucose', what: trendTiming, title: name, unit, rows: list, chart, statusOf: glucoseOf, numbers: numbersOf('glucose', list, unit), days, band: `${['pre_meal', 'bedtime'].includes(trendTiming) ? 'Target' : 'Normal'} ${chart.bands[0].join('–')}` });
+      const topOf = n => trendTiming === 'pre_meal' ? n : unit === 'mg/dL' ? n - 1 : +(n - 0.1).toFixed(1); // the limit itself is already above
+      trendCards({ metric: 'glucose', what: trendTiming, title: name, unit, rows: list, chart, statusOf: glucoseOf, numbers: numbersOf('glucose', list, unit), days, band: `${['pre_meal', 'bedtime'].includes(trendTiming) ? 'Target' : 'Normal'} ${chart.bands[0][0]}–${topOf(chart.bands[0][1])}` });
     } else body.insertAdjacentHTML('beforeend', `<div class="card">${emptyState('drop', `No ${name} in These Dates`, 'Choose another timing or more days above.', '<button type="button" class="btn secondary" data-record="glucose">Record Glucose</button>')}</div>`);
   }
   if (wants('pulse') && show.pulse.length) trendCards({ metric: 'pulse', what: 'pulse', title: 'Pulse', unit: 'BPM', rows: show.pulse, chart: pulseChart(show.pulse), statusOf: pulseOf, numbers: numbersOf('pulse', show.pulse), days, band: 'Normal' });
   const listed = metric === 'all' ? rows : show[metric].filter(r => metric !== 'glucose' || trendTiming === 'all' || r.glucoseCategory === trendTiming);
   if (body.children.length && listed.length) {
-    body.insertAdjacentHTML('beforeend', `<section class="card rows"><h2 class="card-title">Readings${infoButton('Readings')}<button type="button" class="go" data-see-all>See All</button></h2>${[...listed].sort(byNewest).slice(0, 5).map(r => readingRow(r, true, true)).join('')}</section>`);
+    body.insertAdjacentHTML('beforeend', `<section class="card rows"><button type="button" class="row list-title" data-see-all><h2 class="row-text">Readings</h2><span class="light">See All</span>${icon('next')}</button>${[...listed].sort(byNewest).slice(0, 5).map(r => readingRow(r, true, true)).join('')}</section>`);
     body.querySelector('[data-see-all]').onclick = () => { setRange('history', { ...dateChoice.trend }); setPressed('historyFilter', [{ pulse: 'bp', all: 'all' }[metric] || metric]); stopSelecting(); go('history'); };
   }
   if (!body.children.length) {
@@ -1208,7 +1228,7 @@ function readingProblems(v) {
 function drawLive() {
   const v = readForm();
   const okBp = v.sys && v.dia && inLimits(v.sys, LIMITS.sys) && inLimits(v.dia, LIMITS.dia) && v.sys > v.dia;
-  $id('recTimingHint').textContent = TIMING_HINTS[pressedValues('recTiming')[0]] || 'Choose one. Swipe for more.';
+  $id('recTimingHint').textContent = TIMING_HINTS[pressedValues('recTiming')[0]] || 'Choose one.';
   $id('recGlucose').placeholder = recUnit() === 'mmol/L' ? 'Example: 5.6' : 'Example: 100';
   $id('recBpLive').innerHTML = okBp ? pill(MHJHealth.bpStatus(v.sys, v.dia)) : '';
   $id('recPulseLive').innerHTML = v.pulse && inLimits(v.pulse, LIMITS.pulse) ? pill(MHJHealth.pulseStatus(v.pulse)) : '';
@@ -1227,7 +1247,7 @@ function resetRecordForm() {
   for (const id of ['recBp', 'recPulse', 'recGlucose', 'recDate']) setError(id);
   const now = new Date();
   $id('recDate').value = $id('recDate').max = isoDay(now);
-  $id('recTime').value = now.toTimeString().slice(0, 5);
+  $id('recTime').value = now.toTimeString().slice(0, 8);
   $id('recTimeText').textContent = 'Now';
   $id('recTimeText').dataset.changed = '';
   expand($id('recTimeBtn'), false);
@@ -1252,7 +1272,7 @@ renderers.record = param => {
     }
     $id('recOtherSymptom').value = extras.join(', ');
     const d = new Date(r.timestamp);
-    $id('recDate').value = isoDay(d); $id('recTime').value = d.toTimeString().slice(0, 5);
+    $id('recDate').value = isoDay(d); $id('recTime').value = d.toTimeString().slice(0, 8);
     $id('recTimeText').textContent = fmtWhen(d); $id('recTimeText').dataset.changed = '';
     $id('pageTitle').textContent = 'Edit Reading';
   } else if (editing || !$id('recDate').value || !['recSys', 'recDia', 'recPulse', 'recGlucose', 'recNote'].some(id => val(id))) {
@@ -1332,7 +1352,7 @@ renderers.result = id => {
   $id('resultBody').className = 'sections';
   $id('resultBody').innerHTML = `<div class="card saved"><span class="tick"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7"/></svg></span><h2>Reading Saved</h2><svg class="beat" viewBox="0 0 200 34" aria-hidden="true"><path pathLength="1" d="M2 18h58l7-5 7 5h16l8-14 11 26 8-17 6 5h75"/></svg>
     ${saved.map(([name, value, unit, s], i) => `<div class="saved-one${i && name === 'Pulse' ? ' small' : ''}"><small>${esc(name)}</small><p class="big"><span data-count>${esc(value)}</span><small>${esc(unit)}</small></p>${pill(s)}</div>`).join('')}<small>Recorded Today: ${count}</small></div>
-    ${saved.map(([, , , s]) => adviceBox(s)).join('')}<div class="stack"><button type="button" class="btn primary" data-go="home">Done</button><button type="button" class="btn quiet" data-go="record">Record Another</button></div>`;
+    ${saved.some(([, , , s]) => s.advice) ? `<div class="card notes">${saved.map(([name, , , s, has]) => adviceBox(s, has === hasGlucose ? r : null, true, name.split(',')[0])).join('')}</div>` : ''}<div class="stack"><button type="button" class="btn primary" data-go="home">Done</button><button type="button" class="btn quiet" data-go="record">Record Another</button></div>`;
   for (const el of $$('[data-count]', $id('resultBody'))) countUp(el);
 };
 
@@ -1340,7 +1360,7 @@ function setupRecord() {
   $id('recordForm').addEventListener('submit', e => { e.preventDefault(); saveReading(); });
   $id('recMetric').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('recMetric', [e.target.dataset.value]); showMetric(); moveThumb($id('recUnit')); drawLive(); } });
   $id('recUnit').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('recUnit', [e.target.dataset.value]); setError('recGlucose'); drawLive(); } });
-  $id('recTiming').addEventListener('click', e => { if (!e.target.dataset.value) return; setPressed('recTiming', [e.target.dataset.value]); e.target.scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }); setError('recGlucose'); drawLive(); });
+  $id('recTiming').addEventListener('click', e => { if (!e.target.dataset.value) return; setPressed('recTiming', [e.target.dataset.value]); setError('recGlucose'); drawLive(); });
   $id('recMoreBox').addEventListener('click', e => setTimeout(() => {
     const b = e.target.closest('.chip');
     if (b) for (const id of ['recAct', 'recLast', 'recFood']) for (const twin of $$('button', $id(id))) if (twin !== b && b.closest('#recAct, #recLast, #recFood') && twin.dataset.value === b.dataset.value) twin.setAttribute('aria-pressed', b.getAttribute('aria-pressed'));
@@ -1399,6 +1419,8 @@ function ageOf(dob) {
 
 const hasPicture = () => (APP.avatarType === 'photo' && !!APP.avatar) || (APP.avatarType === 'avatar' && MHJ_AVATARS.includes(APP.avatar));
 const emergencyOf = u => [u.emergencyContact, u.relation].filter(Boolean).join(', ');
+const openGroups = new Set();
+const fact = ([k, v, proof]) => `<div><dt>${k}${proof && v ? verifySign(proof) : ''}</dt><dd${v ? '' : ' class="unset"'}>${esc(v || 'Not Added')}</dd></div>`;
 
 renderers.profile = () => {
   const u = APP.user;
@@ -1410,13 +1432,14 @@ renderers.profile = () => {
   $id('pVerified').innerHTML = verifySign('primary');
   $id('pFilled').textContent = `${filled} of 10 filled`;
   $id('pUserId').textContent = u.uid;
+  // [key, title, icon, one line while closed, rows]. A row with two facts shows them side by side.
   const groups = [
-    ['contact', 'Contact', [['Primary Email', u.email, 'primary'], ['Recovery Email', u.recoveryEmail, 'recovery'], ['Phone', u.phone]]],
-    ['personal', 'Personal', [['Full Name', u.name], ['Date of Birth', u.dob && fmtBorn(u.dob)], ['Age', ageOf(u.dob)], ['Gender', u.gender]]],
-    ['address', 'Address & Emergency', [['Address', u.address], ['Emergency Contact', emergencyOf(u)], ['Blood Group', u.bloodGroup]]],
-    ['notes', 'Health Notes', [['Notes', u.notes]]]
+    ['contact', 'Contact', 'mail', u.email, [[['Primary Email', u.email, 'primary']], [['Recovery Email', u.recoveryEmail, 'recovery']], [['Phone', u.phone]]]],
+    ['personal', 'Personal', 'user', [u.dob && fmtBorn(u.dob), u.gender].filter(Boolean).join(' · '), [[['Full Name', u.name]], [['Date of Birth', u.dob && fmtBorn(u.dob)], ['Age', ageOf(u.dob)]], [['Gender', u.gender]]]],
+    ['address', 'Address & Emergency', 'pin', [emergencyOf(u), u.bloodGroup].filter(Boolean).join(' · '), [[['Address', u.address]], [['Emergency Contact', u.emergencyContact], ['Relation', u.relation]], [['Blood Group', u.bloodGroup]]]],
+    ['notes', 'Health Notes', 'note', u.notes, [[['Notes', u.notes]]]]
   ];
-  $id('pGroups').innerHTML = groups.map(([key, title, facts]) => `<section class="card"><h2 class="card-title">${esc(title)}${infoButton(title)}<button type="button" class="icon-btn" data-edit="${key}" aria-label="Edit ${esc(title)}">${icon('edit')}</button></h2><dl class="facts">${facts.map(([k, v, proof]) => `<div><dt>${k}</dt><dd${v ? '' : ' class="unset"'}>${esc(v || 'Not Added')}${proof && v ? verifySign(proof) : ''}</dd></div>`).join('')}</dl></section>`).join('');
+  $id('pGroups').innerHTML = `<div class="card rows">${groups.map(([key, title, sign, line, rows]) => `<details class="p-group" data-group="${key}"${openGroups.has(key) ? ' open' : ''}><summary class="row">${icon(sign)}<span class="row-text"><b>${esc(title)}</b><small>${esc(line || 'Not Added')}</small></span>${icon('down')}</summary><div class="p-body"><dl class="facts stacked">${rows.map(r => (r.length > 1 ? `<div class="pair">${r.map(fact).join('')}</div>` : fact(r[0]))).join('')}</dl><button type="button" class="btn secondary compact" data-edit="${key}">${icon('edit')}Edit ${esc(title)}</button></div></details>`).join('')}</div>`;
 };
 
 async function saveAvatar(avatar, avatarType) {
@@ -1711,6 +1734,7 @@ async function saveBackupCode() {
 }
 
 function setupProfile() {
+  $id('pGroups').addEventListener('toggle', e => { const g = e.target.dataset?.group; if (g) e.target.open ? openGroups.add(g) : openGroups.delete(g); }, true);
   $id('avatarBtn').addEventListener('click', chooseAvatar);
   $id('logoutBtn').addEventListener('click', async () => {
     const waiting = pendingReadings.size && !navigator.onLine;
@@ -1757,7 +1781,7 @@ function setupProfile() {
     e.preventDefault();
     const old = $id('oldPassword').value, next = $id('secPassword').value;
     if (!checkFields([['oldPassword', old ? '' : 'Please enter your current password.'], ['secPassword', passwordError(next) || (old === next ? 'Please choose a different password.' : '')]])) return;
-    busy(e.submitter, async () => { const code = keptCode() ? await openCode(old).catch(() => null) : null; await changePassword(old, next); if (code) await keepCode(code, next).catch(console.error); e.target.reset(); drawChecklist('secPassword', 'secChecklist'); showToast('Your password is changed.', 'success'); }, 'oldPassword');
+    busy(e.submitter, async () => { const code = keptCode() ? await openCode(old).catch(() => null) : null; await changePassword(old, next); if (code) await keepCode(code, next).catch(console.error); e.target.reset(); drawChecklist('secPassword', 'secChecklist'); mhjKeys.hide(); $id('passwordBox').open = false; showToast('Your password is changed.', 'success'); }, 'oldPassword');
   });
   $id('makeCodeBtn').addEventListener('click', makeBackupCode);
   $id('viewCodeBtn').addEventListener('click', viewBackupCode);
@@ -2005,13 +2029,18 @@ renderers.ranges = () => { $id('rangesBody').innerHTML ||= rangesHTML(); };
 
 function rangesHTML() {
   const { TABLES, SOURCES } = MHJHealth;
-  const table = (rows, head) => `<table class="range-table"><thead><tr><th>Range</th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([label, tone, ...cells]) => `<tr><td><span class="pill tone-${tone}">${label}</span></td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  const sources = list => `<p class="source">${list.map(([t, u]) => `<a class="link" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</p>`;
+  // "100 to < 126" reads as "100 to 125", and "5.56 to < 7.00" as "5.6 to 6.9".
+  const plain = rows => rows.map(([label, tone, ...cells]) => [label, tone, ...cells.map((c, i) => c
+    .replace(/< (\d[\d.]*)/, (_, n) => (i ? (n - 0.1).toFixed(1) : n - 1))
+    .replace(/\d+\.\d\d/g, n => (+n).toFixed(1)))]);
+  // One look for all: a thin colour line, the name, the numbers.
+  const table = (rows, head) => `<table class="range-table"><thead><tr><th>Range</th>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([label, tone, ...cells]) => `<tr><th scope="row" style="--c:${BAR_COLOR[tone]}">${label.replace(' (', '<small>(').replace(')', ')</small>')}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const sources = (list, more = '') => `<details class="sources"><summary>Sources${icon('down')}</summary><div>${more}${list.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</div></details>`;
   const units = ['mg/dL', 'mmol/L'];
-  const titles = { fasting: 'Fasting (8+ h without food)', pre_meal: 'Pre-Meal (just before eating)', post_meal: 'Post-Meal (1–2 h after eating)', bedtime: 'Bedtime (before sleep)', random: 'Random (any time)' };
-  return `<section class="card"><h2>Blood Pressure (BP)</h2><p class="hint">In mmHg. If systolic and diastolic are in different categories, the higher one counts.</p>${table(TABLES.bp, ['Systolic', 'Diastolic'])}<p class="hint">120/80 counts as Normal in this app. The American Heart Association is one point stricter: it calls BP normal below 120/80, a systolic of 120 Elevated, and a diastolic of 80 Stage 1.</p>${sources(SOURCES.bp)}</section>
-    <section class="card"><h2>Blood Glucose</h2><p class="hint">These are the ranges this app uses. Each category has its own, and they are never mixed.</p>${GLUCOSE_CATEGORIES.map((c, i) => `<details${i ? '' : ' open'}><summary><span><i class="dot-key" style="--c:${GLUCOSE_COLORS[c]}"></i>${titles[c]}</span>${icon('down')}</summary>${table(TABLES[c], units)}</details>`).join('')}<p class="hint">mg/dL ÷ 18 = mmol/L. To read more:</p>${sources(SOURCES.glucose)}</section>
-    <section class="card"><h2>Pulse</h2><p class="hint">Beats per minute, at rest.</p>${table(TABLES.pulse, ['BPM'])}${sources(SOURCES.pulse)}</section>
+  const timings = { fasting: ['8 hours or more without food', '70 to 99'], pre_meal: ['Just before eating', '80 to 130'], post_meal: ['1 to 2 hours after eating', '70 to 139'], bedtime: ['Before sleep', '70 to 139'], random: ['At any other time', '70 to 139'] };
+  return `<section class="card"><h2 class="card-title">${icon('cuff')}Blood Pressure (BP)</h2><p class="hint">The force of your blood against the walls of your arteries. Systolic, the first number, is when the heart beats. Diastolic, the second number, is between beats.</p>${table(TABLES.bp, ['Systolic', 'Diastolic'])}<p class="hint">In mmHg. If the two numbers are in different ranges, the higher range counts.</p>${sources(SOURCES.bp, '<p>120/80 counts as Normal in this app. The American Heart Association is one point stricter: it calls BP normal below 120/80.</p>')}</section>
+    <section class="card"><h2 class="card-title">${icon('drop')}Blood Glucose</h2><p class="hint">The sugar in your blood, which gives your body energy. It changes with food, so each timing has its own range and they are never mixed.</p><div class="timings">${GLUCOSE_CATEGORIES.map(c => `<details><summary><span class="row-text"><b>${GLUCOSE_LABELS[c]}</b><small>${timings[c][0]}</small></span><span class="target"><small>${['pre_meal', 'bedtime'].includes(c) ? 'Target' : 'Normal'}</small>${timings[c][1]}</span>${icon('down')}</summary>${table(plain(TABLES[c]), units)}</details>`).join('')}</div><p class="hint">Normal and target numbers are in mg/dL. mg/dL ÷ 18 = mmol/L.</p>${sources(SOURCES.glucose)}</section>
+    <section class="card"><h2 class="card-title">${icon('beat')}Pulse</h2><p class="hint">How many times your heart beats in one minute (BPM), measured at rest.</p>${table(TABLES.pulse, ['BPM'])}${sources(SOURCES.pulse)}</section>
     <p class="hint">These ranges are for most adults who are not pregnant. Your doctor may give you other targets.</p>`;
 }
 
@@ -2099,6 +2128,7 @@ function setupEverywhere() {
       }
       return;
     }
+    if (t.matches('.metric') && e.target.closest('.info, details')) return;
     const { go: page, tab, record, trend, act, reveal } = t.dataset;
     if (page) go(page);
     else if (tab) { if (tab !== APP.currentScreen) { startAtToday(); go(tab); } else scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -2152,6 +2182,14 @@ function setupEverywhere() {
   setInterval(() => { checkAutoBackup(); sendDailyCopy(); }, 5 * 60000);
 }
 
+/* One day in the journal: the sun crosses the sky, a heartbeat writes the line, and BP, glucose and pulse are ticked off. */
+const SCENE = `<svg viewBox="0 0 360 212"><defs><radialGradient id="glow"><stop stop-color="#FFB25E" stop-opacity=".55"/><stop offset="1" stop-color="#FFB25E" stop-opacity="0"/></radialGradient></defs>
+  <path class="sc-sky" d="M46 146A140 140 0 0 1 314 146"/>
+  <g class="sc-sun"><circle cx="180" cy="50" r="46" fill="url(#glow)"/><circle class="sc-day" cx="180" cy="50" r="15"/><path class="sc-night" d="M189 60a14 14 0 1 1-11-23 11.500 11.500 0 0 0 11 23z"/></g>
+  <path class="sc-base" d="M12 156H348"/>
+  <path class="sc-line" pathLength="1" d="M12 156H34l6-10 8 22 8-30 6 18 6-4C106 150 120 120 148 120l8-10 8 20 8-32 8 22C220 120 232 138 260 138l8-10 8 20 8-32 8 22H348"/>
+  ${[[66, 'cuff', '#FF8308'], [180, 'drop', '#2F74E0'], [294, 'beat', '#D9485F']].map(([x, i, c], n) => `<g class="sc-chip" style="--n:${n};color:${c}"><circle class="sc-disc" cx="${x}" cy="184" r="20"/><svg x="${x - 11}" y="173" width="22" height="22" class="icon"><use href="#i-${i}"/></svg><g class="sc-tick"><circle cx="${x + 16}" cy="170" r="8"/><path d="m${x + 12.500} 170 2.500 2.500 4.500-5"/></g></g>`).join('')}</svg>`;
+
 function endSplash() {
   $id('app').hidden = false;
   $id('splash').classList.add('done');
@@ -2159,9 +2197,11 @@ function endSplash() {
 }
 
 async function start() {
+  for (const box of $$('[data-scene]')) box.innerHTML = SCENE;
+  mhjKeys.prepare();
   setupEverywhere(); setupLock(); setupAuthForms(); setupHistory(); setupRecord(); setupProfile(); setupBackup(); setupRecords(); setupDanger(); setupEntry(); setupHome(); setupEmailList();
   $id('trendMetric').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('trendMetric', [e.target.dataset.value]); renderers.trends(); } });
-  $id('trendTiming').addEventListener('click', e => { if (e.target.dataset.value) { trendTiming = e.target.dataset.value; renderers.trends(); } });
+  $id('view-trends').addEventListener('click', e => { if (e.target.closest('#trendTiming') && e.target.dataset.value) { trendTiming = e.target.dataset.value; renderers.trends(); } });
   setupRange('trend', () => renderers.trends());
   $id('retryUploads').addEventListener('click', e => busy(e.currentTarget, async () => { await retryExports(); renderers.activity(); showToast('Saved to Google Drive.', 'success'); }));
   $id('logAll').addEventListener('click', e => busy(e.currentTarget, () => downloadLog('LOGS')));
@@ -2173,7 +2213,7 @@ async function start() {
   }
   if (!firebase.apps.length) firebase.initializeApp(MHJ_FIREBASE);
   mhjInitPush();
-  const shown = new Promise(r => setTimeout(r, 1500)); // the heartbeat runs through the logo once
+  const shown = new Promise(r => setTimeout(r, Math.max(0, 1100 - performance.now()))); // counted from the first moment; the heartbeat runs through the logo once
   const current = await new Promise(resolve => { const stop = firebase.auth().onAuthStateChanged(u => { stop(); resolve(u); }); });
   try {
     if (current && sessionLeft(current.uid)) {

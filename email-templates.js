@@ -384,8 +384,8 @@ function mhjFormatWhen(value, timeZone) {
   if (!/^\d{4}-\d\d-\d\dT/.test(text)) return text;
   const date = new Date(text);
   if (isNaN(date)) return text;
-  // Thu, 24 Dec 2026, 8:10 PM
-  const show = zone => `${date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: zone })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone })}, ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone })}`;
+  // Thu, 24 Dec 2026, 8:10:42 PM
+  const show = zone => `${date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: zone })}, ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone })}, ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: zone })}`;
   try { return show(timeZone || 'Asia/Karachi'); } catch { return show('Asia/Karachi'); }
 }
 

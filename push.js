@@ -53,7 +53,7 @@ function ago(iso) {
   if (min < 1) return 'Now';
   if (min < 60) return `${min} min ago`;
   if (min < 1440) return `${Math.round(min / 60)} h ago`;
-  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+  return fmtWhen(iso);
 }
 
 async function loadFeed(reset) {

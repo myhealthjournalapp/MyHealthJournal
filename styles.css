@@ -254,11 +254,13 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #ff830859; outlin
 .entry-quick button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 2px; font-size: 12.500px; line-height: 16px; font-weight: 600; text-wrap: balance; }
 .entry-quick i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: #F3F5F8; }
 /* One day in the journal, 11 seconds */
-.sc-sky { fill: none; stroke: #D5DCE6; stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
 .sc-base { fill: none; stroke: #E4E9F0; stroke-width: 1.5; }
 .sc-line { fill: none; stroke: var(--navy); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: sc-line 11s linear infinite; }
-.sc-sun { transform-origin: 180px 190px; animation: sc-sun 11s linear infinite; }
-.sc-day { fill: var(--orange); } .sc-sun > circle { animation: sc-day 11s linear infinite; } .sc-night { fill: #3E5C99; animation: sc-night 11s linear infinite; }
+.sc-sun, .sc-moon { transform-origin: 180px 196px; }
+.sc-sun { animation: sc-sun 11s linear infinite; } .sc-moon { fill: #4A67A6; opacity: 0; animation: sc-moon 11s linear infinite; }
+.sc-rays { stroke: #FFB20F; stroke-width: 4; stroke-linecap: round; transform-origin: 180px 56px; animation: spin 24s linear infinite; }
+.sc-stars { fill: #7F97CC; opacity: 0; animation: sc-stars 11s linear infinite; } .sc-stars path { transform-box: fill-box; transform-origin: center; animation: twinkle 1800ms ease-in-out calc(var(--n) * -430ms) infinite; }
+.sc-chip text { fill: var(--navy); font-size: 13px; font-weight: 600; text-anchor: middle; }
 .sc-chip { transform-box: fill-box; transform-origin: center; animation: sc-chip-1 11s var(--out) infinite; }
 .sc-chip:nth-of-type(3) { animation-name: sc-chip-2; } .sc-chip:nth-of-type(4) { animation-name: sc-chip-3; }
 .sc-disc { fill: #fff; stroke: currentColor; stroke-width: 1.5; }
@@ -269,9 +271,10 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #ff830859; outlin
 @keyframes sc-tick-2 { 0%, 41% { opacity: 0; } 44%, 100% { opacity: 1; } }
 @keyframes sc-tick-3 { 0%, 65% { opacity: 0; } 68%, 100% { opacity: 1; } }
 @keyframes sc-line { 0% { stroke-dashoffset: 1; opacity: 1; } 74%, 94% { stroke-dashoffset: 0; opacity: 1; } 99%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes sc-sun { 0% { transform: rotate(-72deg); opacity: 0; } 5% { opacity: 1; } 74%, 94% { transform: rotate(66deg); opacity: 1; } 99%, 100% { transform: rotate(66deg); opacity: 0; } }
-@keyframes sc-day { 0%, 54% { opacity: 1; } 62%, 100% { opacity: 0; } }
-@keyframes sc-night { 0%, 54% { opacity: 0; } 62%, 100% { opacity: 1; } }
+@keyframes sc-sun { 0% { transform: rotate(-92deg); opacity: 1; } 54%, 98% { transform: rotate(92deg); opacity: 1; } 99%, 100% { transform: rotate(92deg); opacity: 0; } }
+@keyframes sc-moon { 0%, 52% { transform: rotate(-92deg); opacity: 1; animation-timing-function: ease-out; } 76%, 94% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
+@keyframes sc-stars { 0%, 58% { opacity: 0; } 68%, 94% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes twinkle { 50% { transform: scale(.55); opacity: .5; } }
 @keyframes sc-chip-1 { 0%, 16% { opacity: .25; transform: scale(.8); } 20%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
 @keyframes sc-chip-2 { 0%, 39% { opacity: .25; transform: scale(.8); } 43%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
 @keyframes sc-chip-3 { 0%, 63% { opacity: .25; transform: scale(.8); } 67%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
@@ -304,8 +307,10 @@ main { scroll-padding-bottom: var(--kb, 0px); }
 .hero.small { padding: 16px 0 8px; }
 .legal-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
 .legal-links .link { font-size: 14px; }
-.account-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.account-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.accounts { list-style: none; margin: 0; padding: 0; }
+.accounts li { display: flex; align-items: center; } .accounts li + li { border-top: var(--hair); }
+.accounts .row { flex: 1; min-width: 0; padding-inline: 0; } .accounts b, .accounts small { overflow-wrap: anywhere; } .accounts [data-forget] { flex: none; color: var(--grey); }
+.quick-art { display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto; border-radius: 28px; background: var(--pale); } .quick-art .icon { width: 44px; height: 44px; }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .steps i { height: 6px; border-radius: 3px; background: #DDE3EB; overflow: hidden; }
 .steps i::after { content: ''; display: block; height: 100%; background: var(--orange); border-radius: 3px; transform: scaleX(0); transform-origin: left; transition: transform 300ms var(--out); }
@@ -614,7 +619,7 @@ dialog::backdrop { background: #101a3166; animation: fade 200ms; }
 @keyframes float-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 @keyframes pulse-line { from { stroke-dashoffset: .28; opacity: 1; } 95% { opacity: 1; } to { stroke-dashoffset: -1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .sc-night { opacity: 0; } .sc-tick { opacity: 1; } /* one still picture */
+  .sc-tick { opacity: 1; } /* one still picture */
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 @media (max-width: 389px) {

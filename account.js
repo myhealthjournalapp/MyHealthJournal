@@ -10,7 +10,7 @@ const APP = {
 };
 window.MHJ_USER = () => APP.user;
 
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.1.1';
 const $id = id => document.getElementById(id);
 const HOUR = 3600000;
 const LOCK_AFTER = HOUR;
@@ -59,7 +59,7 @@ function removeLocalAccount(uid, email) {
   writeStore('mhj:accounts', readStore('mhj:accounts', []).filter(x => x !== email));
   if (localStorage.getItem('mhj:lastActive') === email) localStorage.removeItem('mhj:lastActive');
   const legacy = readStore('bpJournal');
-  if (legacy?.user?.uid === uid || legacy?.user?.email?.toLowerCase() === email) localStorage.removeItem('bpJournal');
+  if ((uid && legacy?.user?.uid === uid) || legacy?.user?.email?.toLowerCase() === email) localStorage.removeItem('bpJournal');
 }
 
 /* ================================================================== */
@@ -473,13 +473,17 @@ function clearState() {
   Object.assign(APP, { user: null, isLoggedIn: false, locked: false, readings: [], emailLogs: [], medicalRecords: [], avatar: '', avatarType: 'initials', settings: {}, recovery: null });
 }
 
-async function logoutUser({ notify = true } = {}) {
+/* With quick, a phone that has a PIN or fingerprint stays connected, and the PIN opens it again. Without quick, the password is needed. */
+const canOpenQuick = uid => hasPin(uid) || hasFinger(uid);
+async function logoutUser({ notify = true, quick = false } = {}) {
+  const uid = firebase.auth().currentUser?.uid;
   if (notify && APP.user) await Promise.race([sendEmailTemplate('LOGOUT'), new Promise(r => setTimeout(r, 4000))]);
   await Promise.race([flushSync(), new Promise(r => setTimeout(r, 4000))]);
   window.mhjForgetPush?.();
   if (typeof disconnectGoogle === 'function') disconnectGoogle();
   clearState();
-  await firebase.auth().signOut();
+  localStorage.removeItem(unlockedKey(uid));
+  if (!quick || !canOpenQuick(uid)) await firebase.auth().signOut();
 }
 
 /* ================================================================== */

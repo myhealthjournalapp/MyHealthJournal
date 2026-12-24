@@ -427,8 +427,8 @@ function setupLock() {
   $id('lockForgotPassword').addEventListener('click', () => leaveLockFor('password'));
   $id('lockChangePassword').addEventListener('click', () => leaveLockFor('password'));
   $id('lockRegister').addEventListener('click', async e => { const b = e.currentTarget; if (await ask({ title: 'Register Another Account?', text: 'This logs you out on this phone. Your readings stay in your account.', confirm: 'Continue' })) leave(b, 'register'); });
-  $id('lockSwitch').addEventListener('click', async e => { const b = e.currentTarget; if (await ask({ title: 'Switch Account?', text: 'This logs you out on this phone, so you can log in with another account.', confirm: 'Switch Account' })) { await leave(b, 'login'); openLogin(); } });
-  $id('lockLogout').addEventListener('click', e => leave(e.currentTarget, 'login'));
+  $id('lockSwitch').addEventListener('click', async e => { const b = e.currentTarget; if (await ask({ title: 'Switch Account?', text: 'This logs you out on this phone, so you can log in with another account.', confirm: 'Switch Account' })) { await leave(b, 'login'); openAccounts(); } });
+  $id('lockLogout').addEventListener('click', async e => { const b = e.currentTarget; if (await ask({ title: 'Log Out Fully?', text: 'Your PIN and fingerprint stop working until you log in with your password. Choose this if other people use this phone.', confirm: 'Log Out Fully' })) leave(b, 'login'); });
 }
 
 /* Recovery pages are shown without unlocking: the journal behind them stays closed. */
@@ -447,19 +447,55 @@ function leaveLockFor(kind) {
 renderers.login = () => {
   const last = localStorage.getItem('mhj:lastActive') || readStore('mhj:accounts', []).at(-1) || '';
   $id('loginIntro').textContent = last ? 'Welcome Back' : 'Welcome';
-  drawFinger('entryFinger', null);
 };
 
-function openLogin(choose) {
-  const accounts = readStore('mhj:accounts', []), last = localStorage.getItem('mhj:lastActive') || accounts.at(-1) || '';
-  $id('loginEmail').value = choose ? '' : last;
+function openLogin(email = localStorage.getItem('mhj:lastActive') || readStore('mhj:accounts', []).at(-1) || '') {
+  $id('loginEmail').value = email;
   $id('loginPassword').value = '';
   setError('loginEmail'); setError('loginPassword');
-  const box = $id('loginAccounts');
-  box.hidden = !accounts.length || (accounts.length < 2 && !choose);
-  box.innerHTML = accounts.map(a => `<button type="button" class="chip" data-email="${esc(a)}">${esc(a)}</button>`).join('');
   if (!$id('loginSheet').open) $id('loginSheet').showModal();
-  $id($id('loginEmail').value ? 'loginPassword' : 'loginEmail').focus();
+  $id(email ? 'loginPassword' : 'loginEmail').focus();
+}
+
+/* PIN and fingerprint only open a phone that is still connected. After a full log out, each explains its own next step. */
+async function openQuick(kind) {
+  const pin = kind === 'pin', email = localStorage.getItem('mhj:lastActive') || '', uid = loadData(email)?.user?.uid;
+  const ready = !!uid && (pin ? hasPin(uid) : hasFinger(uid));
+  const can = pin || await fingerPossible();
+  const name = pin ? 'PIN' : 'Fingerprint';
+  const text = !can ? 'Fingerprint does not work in this browser or phone. Please log in with your password.'
+    : ready ? `You logged out fully, so ${email} needs its password once. After that, your ${pin ? 'PIN' : 'fingerprint'} opens the app again.`
+    : pin ? 'No PIN is set on this phone yet. Log in with your password, then set a PIN in Profile, Security.'
+    : 'Fingerprint is not turned on yet. Log in with your password, then turn it on in Profile, Security.';
+  const title = !can ? 'Fingerprint Not Available' : ready ? `${name} Needs Your Password Once` : pin ? 'No PIN Yet' : 'Fingerprint Is Off';
+  if (await ask({ title, text, html: `<span class="quick-art">${icon(pin ? 'keypad' : 'finger')}</span>`, confirm: 'Use Password' })) openLogin();
+}
+
+/* The emails that were used on this phone. Each one can be opened or removed. */
+async function openAccounts() {
+  const rows = () => readStore('mhj:accounts', []).map(a => {
+    const name = loadData(a)?.user?.name;
+    return `<li><button type="button" class="row" data-email="${esc(a)}">${icon('user')}<span class="row-text"><b>${esc(name || a)}</b>${name ? `<small>${esc(a)}</small>` : ''}</span></button><button type="button" class="icon-btn" data-forget="${esc(a)}" aria-label="Remove ${esc(a)} from this phone">${icon('trash')}</button></li>`;
+  }).join('') || '<li class="note">No email is saved on this phone.</li>';
+  let chosen;
+  const other = await ask({
+    title: 'Switch Account', text: readStore('mhj:accounts', []).length ? 'Tap an account to log in. The bin removes it from this phone.' : '', confirm: 'Use Another Email', cancel: '',
+    html: `<ul class="accounts">${rows()}</ul>`,
+    setup: d => d.querySelector('.accounts').addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (b?.dataset.email) { chosen = b.dataset.email; return d.finish(null); }
+      const email = b?.dataset.forget;
+      if (!email) return;
+      const uid = loadData(email)?.user?.uid;
+      if (uid && readStore('mhj:outbox:' + uid, []).length) return showToast('Some readings of this account are not synced yet. Log in to it once first.', 'warning');
+      if (!await ask({ title: 'Remove This Email?', text: `${email} and its PIN are removed from this phone. The account and all synced readings stay safe online.`, confirm: 'Remove', danger: true })) return;
+      removeLocalAccount(uid, email);
+      d.querySelector('.accounts').innerHTML = rows();
+      renderers.login();
+      showToast('The email was removed from this phone.', 'success');
+    })
+  });
+  if (chosen || other) openLogin(chosen || '');
 }
 
 /* The first screen: two large buttons, fingerprint, and four small ones. */
@@ -467,12 +503,11 @@ function setupEntry() {
   const sheet = $id('loginSheet');
   wireSheet(sheet, () => closeSheet(sheet));
   sheet.querySelector('[data-close]').addEventListener('click', () => closeSheet(sheet));
-  const first = text => { showToast(text); openLogin(); };
   $id('entryLogin').addEventListener('click', () => openLogin());
-  $id('entryPinTile').addEventListener('click', () => first('You are logged out. Log in once with your email and password. After that, your PIN opens the app.'));
-  $id('entryFinger').addEventListener('click', e => !e.currentTarget.dataset.can ? showToast(NO_FINGER) : first('You are logged out. Log in once with your email and password. After that, your fingerprint can open the app.'));
+  $id('entryPinTile').addEventListener('click', () => openQuick('pin'));
+  $id('entryFinger').addEventListener('click', () => openQuick('finger'));
   $id('entryRegister').addEventListener('click', () => go('register'));
-  $id('entrySwitch').addEventListener('click', () => openLogin(true));
+  $id('entrySwitch').addEventListener('click', openAccounts);
   $id('entryChangePin').addEventListener('click', () => go('forgot', { kind: 'pin' }));
   $id('entryChangePassword').addEventListener('click', () => go('forgot', { kind: 'password' }));
   $id('loginForgot').addEventListener('click', () => { const email = val('loginEmail'); sheet.close(); go('forgot', { kind: 'password', email }); });
@@ -619,10 +654,6 @@ function setupAuthForms() {
     const email = val('loginEmail'), password = $id('loginPassword').value;
     if (!checkFields([['loginEmail', emailError(email)], ['loginPassword', password ? '' : 'Please enter your password.']])) return;
     busy(e.submitter, async () => { await loginUser(email, password); $id('loginPassword').value = ''; enterApp(); }, 'loginPassword');
-  });
-  $id('loginAccounts').addEventListener('click', e => {
-    const email = e.target.closest('[data-email]')?.dataset.email;
-    if (email) { $id('loginEmail').value = email; $id('loginPassword').focus(); }
   });
   $id('registerForm').addEventListener('submit', e => { e.preventDefault(); submitRegister(e.submitter); });
   $id('otpForm').addEventListener('submit', e => { e.preventDefault(); submitCode(e.submitter); });
@@ -1738,8 +1769,8 @@ function setupProfile() {
   $id('avatarBtn').addEventListener('click', chooseAvatar);
   $id('logoutBtn').addEventListener('click', async () => {
     const waiting = pendingReadings.size && !navigator.onLine;
-    if (!await ask({ title: 'Log Out?', text: waiting ? 'You are offline. Some readings are only on this phone and sync after your next login here.' : 'You need your password to log in again.', confirm: 'Log Out' })) return;
-    busy($id('logoutBtn'), async () => { await logoutUser(); mhjWatchBell(); go('login', null, { replace: true }); });
+    if (!await ask({ title: 'Log Out?', text: waiting ? 'You are offline. Some readings are only on this phone and sync after your next login here.' : canOpenQuick(APP.user.uid) ? `Your ${hasPin(APP.user.uid) ? 'PIN' : 'fingerprint'} or password opens the app again.` : 'You need your password to log in again.', confirm: 'Log Out' })) return;
+    busy($id('logoutBtn'), async () => { await logoutUser({ quick: true }); mhjWatchBell(); go('login', null, { replace: true }); openEntry(); });
   });
   for (const d of $$('dialog[id^=edit-]')) {
     wireSheet(d, () => closeEdit(d));
@@ -2178,17 +2209,21 @@ function setupEverywhere() {
   });
   addEventListener('online', () => { if (APP.isLoggedIn) flushSync(); });
   // Another open tab may have unlocked, or logged out.
-  addEventListener('storage', e => { if (e.key?.startsWith('mhj:unlockedAt:') && APP.isLoggedIn && APP.locked && sessionLeft(APP.user.uid)) { hideLock(); scheduleLock(); window.mhjRefresh(); } });
+  addEventListener('storage', e => { if (e.key?.startsWith('mhj:unlockedAt:') && APP.isLoggedIn && APP.locked && sessionLeft(APP.user.uid)) { hideLock(); scheduleLock(); window.mhjRefresh(); }
+    else if (e.key?.startsWith('mhj:unlockedAt:') && !e.newValue && APP.isLoggedIn && e.key.endsWith(APP.user.uid)) { clearState(); mhjWatchBell(); go('login', null, { replace: true }); openEntry(); } });
   setInterval(() => { checkAutoBackup(); sendDailyCopy(); }, 5 * 60000);
 }
 
-/* One day in the journal: the sun crosses the sky, a heartbeat writes the line, and BP, glucose and pulse are ticked off. */
-const SCENE = `<svg viewBox="0 0 360 212"><defs><radialGradient id="glow"><stop stop-color="#FFB25E" stop-opacity=".55"/><stop offset="1" stop-color="#FFB25E" stop-opacity="0"/></radialGradient></defs>
-  <path class="sc-sky" d="M46 146A140 140 0 0 1 314 146"/>
-  <g class="sc-sun"><circle cx="180" cy="50" r="46" fill="url(#glow)"/><circle class="sc-day" cx="180" cy="50" r="15"/><path class="sc-night" d="M189 60a14 14 0 1 1-11-23 11.500 11.500 0 0 0 11 23z"/></g>
+/* One day in the journal: the sun rises and sets, the moon follows, a heartbeat writes the line, and the three readings are ticked off. */
+const scene = id => `<svg viewBox="0 0 360 230"><defs><radialGradient id="sun-${id}" cx=".38" cy=".34" r=".75"><stop stop-color="#FFE794"/><stop offset="1" stop-color="#FFBE1A"/></radialGradient><clipPath id="sky-${id}"><path d="M0-20H360V155H0z"/></clipPath></defs>
+  <g clip-path="url(#sky-${id})">
+    <g class="sc-stars">${[[92, 62, 5], [262, 44, 6], [236, 92, 4], [122, 104, 4], [288, 96, 4]].map(([x, y, r], n) => `<path style="--n:${n}" d="M${x} ${y - r}q${r * .18} ${r * .82} ${r} ${r}q${-r * .82} ${r * .18} ${-r} ${r}q${-r * .18} ${-r * .82} ${-r} ${-r}q${r * .82} ${-r * .18} ${r} ${-r}z"/>`).join('')}</g>
+    <g class="sc-sun"><g class="sc-rays">${Array.from({ length: 12 }, (_, i) => `<path d="M180 ${i % 2 ? 24 : 20}V29" transform="rotate(${i * 30} 180 56)"/>`).join('')}</g><circle cx="180" cy="56" r="20" fill="url(#sun-${id})"/></g>
+    <g class="sc-moon"><path d="M187 34a23 23 0 1 0 15 33a19 19 0 0 1-15-33z"/></g>
+  </g>
   <path class="sc-base" d="M12 156H348"/>
-  <path class="sc-line" pathLength="1" d="M12 156H34l6-10 8 22 8-30 6 18 6-4C106 150 120 120 148 120l8-10 8 20 8-32 8 22C220 120 232 138 260 138l8-10 8 20 8-32 8 22H348"/>
-  ${[[66, 'cuff', '#FF8308'], [180, 'drop', '#2F74E0'], [294, 'beat', '#D9485F']].map(([x, i, c], n) => `<g class="sc-chip" style="--n:${n};color:${c}"><circle class="sc-disc" cx="${x}" cy="184" r="20"/><svg x="${x - 11}" y="173" width="22" height="22" class="icon"><use href="#i-${i}"/></svg><g class="sc-tick"><circle cx="${x + 16}" cy="170" r="8"/><path d="m${x + 12.500} 170 2.500 2.500 4.500-5"/></g></g>`).join('')}</svg>`;
+  <path class="sc-line" pathLength="1" d="M12 156H40l7-12 8 21 9-33 7 30 6-6H154l7-12 8 21 9-33 7 30 6-6H268l7-12 8 21 9-33 7 30 6-6H348"/>
+  ${[[66, 'cuff', '#FF8308', 'Blood Pressure'], [180, 'drop', '#2F74E0', 'Blood Glucose'], [294, 'beat', '#D9485F', 'Pulse']].map(([x, i, c, t]) => `<g class="sc-chip" style="color:${c}"><circle class="sc-disc" cx="${x}" cy="190" r="20"/><svg x="${x - 11}" y="179" width="22" height="22" class="icon"><use href="#i-${i}"/></svg><text x="${x}" y="227">${t}</text><g class="sc-tick"><circle cx="${x + 16}" cy="176" r="8"/><path d="m${x + 12.5} 176 2.5 2.5 4.5-5"/></g></g>`).join('')}</svg>`;
 
 function endSplash() {
   $id('app').hidden = false;
@@ -2197,7 +2232,7 @@ function endSplash() {
 }
 
 async function start() {
-  for (const box of $$('[data-scene]')) box.innerHTML = SCENE;
+  for (const box of $$('[data-scene]')) box.innerHTML = scene(box.closest('dialog') ? 'lock' : 'login');
   mhjKeys.prepare();
   setupEverywhere(); setupLock(); setupAuthForms(); setupHistory(); setupRecord(); setupProfile(); setupBackup(); setupRecords(); setupDanger(); setupEntry(); setupHome(); setupEmailList();
   $id('trendMetric').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('trendMetric', [e.target.dataset.value]); renderers.trends(); } });

@@ -2,7 +2,7 @@
   "name": "My Health Journal",
   "short_name": "Health Journal",
   "description": "Record blood pressure, pulse and blood glucose, and see how they change.",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "start_url": "./",
   "scope": "./",
   "id": "my-health-journal",

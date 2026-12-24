@@ -1,5 +1,5 @@
 /* New release: change the version here, in index.html (all ?v= and data-version), privacy.html, terms.html, runtime-config.js, account.js and manifest.json. node worker/test-version.mjs checks this. */
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 const CACHE_NAME = 'my-health-journal-v' + VERSION;
 const LIBS = 'mhj-libs-v1';
 const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, `./health-ranges.js?v=${VERSION}`, `./email-templates.js?v=${VERSION}`, `./runtime-config.js?v=${VERSION}`, `./account.js?v=${VERSION}`, `./google-api.js?v=${VERSION}`, `./keyboard.js?v=${VERSION}`, `./app.js?v=${VERSION}`, `./push.js?v=${VERSION}`, `./report.js?v=${VERSION}`,

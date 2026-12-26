@@ -10,7 +10,7 @@ const APP = {
 };
 window.MHJ_USER = () => APP.user;
 
-const APP_VERSION = '3.1.1';
+const APP_VERSION = '3.1.2';
 const $id = id => document.getElementById(id);
 const HOUR = 3600000;
 const LOCK_AFTER = HOUR;

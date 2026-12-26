@@ -1,8 +1,8 @@
 /* New release: change the version here, in index.html (all ?v= and data-version), privacy.html, terms.html, runtime-config.js, account.js and manifest.json. node worker/test-version.mjs checks this. */
-const VERSION = '3.1.1';
+const VERSION = '3.1.2';
 const CACHE_NAME = 'my-health-journal-v' + VERSION;
 const LIBS = 'mhj-libs-v1';
-const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, `./health-ranges.js?v=${VERSION}`, `./email-templates.js?v=${VERSION}`, `./runtime-config.js?v=${VERSION}`, `./account.js?v=${VERSION}`, `./google-api.js?v=${VERSION}`, `./keyboard.js?v=${VERSION}`, `./app.js?v=${VERSION}`, `./push.js?v=${VERSION}`, `./report.js?v=${VERSION}`,
+const ASSETS = ['./', './index.html', `./styles.css?v=${VERSION}`, `./health-ranges.js?v=${VERSION}`, `./email-templates.js?v=${VERSION}`, `./runtime-config.js?v=${VERSION}`, `./account.js?v=${VERSION}`, `./google-api.js?v=${VERSION}`, `./keyboard.js?v=${VERSION}`, `./app.js?v=${VERSION}`, `./push.js?v=${VERSION}`, `./urdu.js?v=${VERSION}`, `./report.js?v=${VERSION}`,
   './about.html', './privacy.html', './terms.html', ...Array.from({ length: 12 }, (_, i) => `./avatars/av${i + 1}.webp`), './manifest.json', './logo-mark.webp', './logo-full.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './report-header.png', './report-watermark.png'];
 
 // Notifications while the app is closed (Firebase Cloud Messaging shows them by itself).

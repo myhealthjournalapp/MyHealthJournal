@@ -115,12 +115,12 @@
       const colors = {
         primary: [255, 131, 8],
         navy: [16, 26, 49],
-        gray: [91, 102, 120],
-        lightGray: [200, 204, 210],
-        unitGrey: [91, 102, 120],
+        gray: [45, 54, 72],
+        lightGray: [140, 149, 163],
+        unitGrey: [45, 54, 72],
         white: [255, 255, 255],
-        black: [26, 26, 26],
-        borderGray: [220, 220, 220]
+        black: [0, 0, 0],
+        borderGray: [150, 158, 171]
       };
 
       /* ---- page sizing ---- */
@@ -151,11 +151,17 @@
           setTimeout(resolve, 3000);
         });
         if (wImg.complete && wImg.naturalWidth > 0) {
+          // Painted pale on white beforehand: a see-through layer makes some phone viewers dim the whole page.
+          const pale = document.createElement('canvas');
+          pale.width = wImg.naturalWidth; pale.height = wImg.naturalHeight;
+          const ctx = pale.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, pale.width, pale.height);
+          ctx.globalAlpha = 0.06;
+          ctx.drawImage(wImg, 0, 0);
           const w = 90;
-          const h = (wImg.naturalHeight / wImg.naturalWidth) * w;
-          doc.setGState(new doc.GState({ opacity: 0.08 }));
-          doc.addImage(wImg, 'PNG', (pageWidth / 2) - (w / 2), (pageHeight / 2) - (h / 2), w, h);
-          doc.setGState(new doc.GState({ opacity: 1.0 }));
+          const h = (pale.height / pale.width) * w;
+          doc.addImage(pale.toDataURL('image/jpeg', 0.9), 'JPEG', (pageWidth / 2) - (w / 2), (pageHeight / 2) - (h / 2), w, h);
         }
       } catch (e) { console.log('Watermark skipped:', e); }
 
@@ -201,7 +207,7 @@
 
       /* grey subtitle */
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(9.5);
       doc.setTextColor(...colors.gray);
       doc.text('Blood Pressure, Pulse & Blood Glucose Summary Report', pageWidth / 2, titleBaselineY + 9, { align: 'center' });
 
@@ -211,19 +217,19 @@
       /* ---- two-column header: patient details + report details ---- */
       const leftColX = margin;
       const rightColX = 110;
-      const labelColor = [91, 102, 120];
+      const labelColor = [45, 54, 72];
       const valueColor = [16, 26, 49];
       let leftY = y;
       let rightY = y;
 
       doc.setTextColor(...colors.black);
-      doc.setFontSize(10);
+      doc.setFontSize(11.5);
       doc.setFont('helvetica', 'bold');
       doc.text('Patient Details', leftColX, leftY);
       leftY += 6;
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(9.5);
       const patientFields = [
         ['Name:', name],
         ['DOB:', dob || 'Not provided'],
@@ -234,7 +240,7 @@
       ];
       patientFields.forEach(field => {
         doc.setTextColor(...labelColor);
-        doc.setFontSize(8.5);
+        doc.setFontSize(9.5);
         doc.setFont('helvetica', 'normal');
         doc.text(field[0], leftColX, leftY);
         doc.setTextColor(...valueColor);
@@ -250,13 +256,13 @@
       const reportGenerated = formatDateForReport(new Date());
 
       doc.setTextColor(...colors.black);
-      doc.setFontSize(10);
+      doc.setFontSize(11.5);
       doc.setFont('helvetica', 'bold');
       doc.text('Report Details', rightColX, rightY);
       rightY += 6;
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(9.5);
       const reportFields = [
         ['Start Date:', fromStr],
         ['End Date:', toStr],
@@ -266,7 +272,7 @@
       ];
       reportFields.forEach(field => {
         doc.setTextColor(...labelColor);
-        doc.setFontSize(8.5);
+        doc.setFontSize(9.5);
         doc.setFont('helvetica', 'normal');
         doc.text(field[0], rightColX, rightY);
         doc.setTextColor(...valueColor);
@@ -278,23 +284,23 @@
 
       /* ---- SNAPSHOT ---- */
       doc.setTextColor(...colors.black);
-      doc.setFontSize(12);
+      doc.setFontSize(13);
       doc.setFont('helvetica', 'bold');
       doc.text('Snapshot', margin, y);
       y += 7;
 
-      const tierLabelColor = [91, 102, 120];
+      const tierLabelColor = [45, 54, 72];
       const tierValueColor = [16, 26, 49];
 
       /* BP panel */
       let bpY = y;
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(...colors.primary);
+      doc.setFontSize(10.5);
+      doc.setTextColor(...colors.navy);
       doc.text('Blood Pressure', leftColX, bpY);
       const bpHeaderWidth = doc.getTextWidth('Blood Pressure');
-      doc.setDrawColor(...colors.lightGray);
-      doc.setLineWidth(0.3);
+      doc.setDrawColor(...colors.primary);
+      doc.setLineWidth(0.6);
       doc.line(leftColX, bpY + 1.5, leftColX + bpHeaderWidth, bpY + 1.5);
       bpY += 6;
 
@@ -308,7 +314,7 @@
       ];
       bpMetrics.forEach(metric => {
         doc.setTextColor(...tierLabelColor);
-        doc.setFontSize(8);
+        doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
         doc.text(metric[0], leftColX + 3, bpY);
 
@@ -316,7 +322,7 @@
         const unitMatch = full.match(/^(.*?)(\s*(?:mmHg|BPM|mg\/dL))$/);
         if (unitMatch) {
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
+          doc.setFontSize(9);
           doc.setTextColor(...tierValueColor);
           doc.text(unitMatch[1], leftColX + 34, bpY);
           const valW = doc.getTextWidth(unitMatch[1]);
@@ -325,7 +331,7 @@
           doc.text(unitMatch[2], leftColX + 34 + valW, bpY);
         } else {
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
+          doc.setFontSize(9);
           doc.setTextColor(...tierValueColor);
           doc.text(full, leftColX + 34, bpY);
         }
@@ -335,12 +341,12 @@
       /* Pulse panel */
       let pulseY = y;
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(...colors.primary);
+      doc.setFontSize(10.5);
+      doc.setTextColor(...colors.navy);
       doc.text('Pulse', rightColX, pulseY);
       const pulseHeaderWidth = doc.getTextWidth('Pulse');
-      doc.setDrawColor(...colors.lightGray);
-      doc.setLineWidth(0.3);
+      doc.setDrawColor(...colors.primary);
+      doc.setLineWidth(0.6);
       doc.line(rightColX, pulseY + 1.5, rightColX + pulseHeaderWidth, pulseY + 1.5);
       pulseY += 6;
 
@@ -354,7 +360,7 @@
       ];
       pulseMetrics.forEach(metric => {
         doc.setTextColor(...tierLabelColor);
-        doc.setFontSize(8);
+        doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
         doc.text(metric[0], rightColX + 3, pulseY);
 
@@ -362,7 +368,7 @@
         const unitMatch = full.match(/^(.*?)(\s*(?:mmHg|BPM|mg\/dL))$/);
         if (unitMatch) {
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
+          doc.setFontSize(9);
           doc.setTextColor(...tierValueColor);
           doc.text(unitMatch[1], rightColX + 36, pulseY);
           const valW = doc.getTextWidth(unitMatch[1]);
@@ -371,7 +377,7 @@
           doc.text(unitMatch[2], rightColX + 36 + valW, pulseY);
         } else {
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
+          doc.setFontSize(9);
           doc.setTextColor(...tierValueColor);
           doc.text(full, rightColX + 36, pulseY);
         }
@@ -388,12 +394,12 @@
 
       /* ---- GLUCOSE GRID — categories as columns, stats as rows ---- */
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(...colors.primary);
+      doc.setFontSize(10.5);
+      doc.setTextColor(...colors.navy);
       doc.text('Blood Glucose', leftColX, y);
       const gHeaderWidth = doc.getTextWidth('Blood Glucose');
-      doc.setDrawColor(...colors.lightGray);
-      doc.setLineWidth(0.3);
+      doc.setDrawColor(...colors.primary);
+      doc.setLineWidth(0.6);
       doc.line(leftColX, y + 1.5, leftColX + gHeaderWidth, y + 1.5);
       y += 6;
 
@@ -404,12 +410,12 @@
 
       /* header row: category names */
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(9);
       doc.setTextColor(...tierValueColor);
       GLUCOSE_CATEGORIES.forEach((category, i) => {
         const xPos = tableLeft + statColWidth + (i * catColWidth);
         const label = GLUCOSE_LABELS[category];
-        const textWidth = doc.getStringUnitWidth(label) * 8 / doc.internal.scaleFactor;
+        const textWidth = doc.getStringUnitWidth(label) * 9 / doc.internal.scaleFactor;
         const textX = xPos + (catColWidth / 2) - (textWidth / 2);
         doc.text(label, textX, y);
       });
@@ -430,7 +436,7 @@
 
         /* row label */
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
+        doc.setFontSize(9);
         doc.setTextColor(...tierLabelColor);
         doc.text(row.label, tableLeft, rowStartY);
 
@@ -441,9 +447,9 @@
 
           if (!s) {
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierLabelColor);
-            const tw = doc.getStringUnitWidth('--') * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth('--') * 9 / doc.internal.scaleFactor;
             doc.text('--', xPos + (catColWidth / 2) - (tw / 2), rowStartY);
             return;
           }
@@ -451,52 +457,52 @@
           if (row.key === 'average') {
             const text = formatGlucosePrimary(s.average, 'mg/dL');
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...getGlucoseColor(s.average, category, 'mg/dL'));
-            const tw = doc.getStringUnitWidth(text) * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth(text) * 9 / doc.internal.scaleFactor;
             doc.text(text, xPos + (catColWidth / 2) - (tw / 2), rowStartY);
           } else if (row.key === 'highest') {
             const text = formatGlucosePrimary(s.highest, 'mg/dL');
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierValueColor);
-            const tw = doc.getStringUnitWidth(text) * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth(text) * 9 / doc.internal.scaleFactor;
             doc.text(text, xPos + (catColWidth / 2) - (tw / 2), rowStartY);
           } else if (row.key === 'lowest') {
             const text = formatGlucosePrimary(s.lowest, 'mg/dL');
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierValueColor);
-            const tw = doc.getStringUnitWidth(text) * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth(text) * 9 / doc.internal.scaleFactor;
             doc.text(text, xPos + (catColWidth / 2) - (tw / 2), rowStartY);
           } else if (row.key === 'classification') {
             const label = getGlucoseStatus(s.average, category, 'mg/dL').label || '--';
             const parts = splitClassification(label);
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierValueColor);
-            const w1 = doc.getStringUnitWidth(parts.line1) * 8 / doc.internal.scaleFactor;
+            const w1 = doc.getStringUnitWidth(parts.line1) * 9 / doc.internal.scaleFactor;
             doc.text(parts.line1, xPos + (catColWidth / 2) - (w1 / 2), rowStartY);
             if (parts.line2) {
               doc.setFont('helvetica', 'normal');
-              doc.setFontSize(7);
+              doc.setFontSize(8);
               doc.setTextColor(...tierLabelColor);
-              const w2 = doc.getStringUnitWidth(parts.line2) * 7 / doc.internal.scaleFactor;
+              const w2 = doc.getStringUnitWidth(parts.line2) * 8 / doc.internal.scaleFactor;
               doc.text(parts.line2, xPos + (catColWidth / 2) - (w2 / 2), rowStartY + 3.5);
             }
           } else if (row.key === 'count') {
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierValueColor);
             const text = String(s.count);
-            const tw = doc.getStringUnitWidth(text) * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth(text) * 9 / doc.internal.scaleFactor;
             doc.text(text, xPos + (catColWidth / 2) - (tw / 2), rowStartY);
           } else if (row.key === 'days') {
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
+            doc.setFontSize(9);
             doc.setTextColor(...tierValueColor);
             const text = recorded(rows.filter(r => r.glucoseCategory === category));
-            const tw = doc.getStringUnitWidth(text) * 8 / doc.internal.scaleFactor;
+            const tw = doc.getStringUnitWidth(text) * 9 / doc.internal.scaleFactor;
             doc.text(text, xPos + (catColWidth / 2) - (tw / 2), rowStartY);
           }
         });
@@ -509,7 +515,7 @@
 
       /* ---- CLINICAL READINGS ---- */
       doc.setTextColor(...colors.black);
-      doc.setFontSize(12);
+      doc.setFontSize(13);
       doc.setFont('helvetica', 'bold');
       doc.text('Clinical Readings', margin, y);
       y += 6;
@@ -523,11 +529,11 @@
       doc.setFillColor(255, 131, 8);
       doc.rect(tableStartX, tableStartY - 2, totalTableWidth, 6, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7);
-      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(8.5);
+      doc.setTextColor(...colors.navy);
       let headerX = tableStartX;
       tableHeaders.forEach((h, i) => {
-        const textWidth = doc.getStringUnitWidth(h) * 7 / doc.internal.scaleFactor;
+        const textWidth = doc.getStringUnitWidth(h) * 8.5 / doc.internal.scaleFactor;
         const textX = headerX + (tableCols[i] / 2) - (textWidth / 2);
         doc.text(h, textX, tableStartY + 2);
         headerX += tableCols[i];
@@ -541,7 +547,7 @@
         const rowY = tableY + (i * 6.5);
 
         doc.setDrawColor(...colors.borderGray);
-        doc.setLineWidth(0.1);
+        doc.setLineWidth(0.2);
 
         let x = tableStartX;
         tableCols.forEach(colWidth => {
@@ -551,48 +557,48 @@
 
         const centerText = (text, colIndex, color, font, style, size) => {
           doc.setFont(font || 'helvetica', style || 'normal');
-          doc.setFontSize(size || 6.5);
+          doc.setFontSize(size || 8);
           doc.setTextColor(...(color || colors.navy));
           const str = String(text);
-          const textWidth = doc.getStringUnitWidth(str) * (size || 6.5) / doc.internal.scaleFactor;
+          const textWidth = doc.getStringUnitWidth(str) * (size || 8) / doc.internal.scaleFactor;
           const xPos = tableStartX + tableCols.slice(0, colIndex).reduce((a, b) => a + b, 0);
           const textX = xPos + (tableCols[colIndex] / 2) - (textWidth / 2);
-          doc.text(str, textX, rowY + 1.2);
+          doc.text(str, textX, rowY + 2.2);
         };
 
-        centerText(String(i + 1), 0, colors.gray, 'helvetica', 'normal', 6.5);
-        centerText(formatDateForReport(d), 1, colors.navy, 'helvetica', 'normal', 6);
+        centerText(String(i + 1), 0, colors.gray, 'helvetica', 'normal', 8);
+        centerText(formatDateForReport(d), 1, colors.navy, 'helvetica', 'normal', 8);
 
         /* Blood Pressure */
-        centerText(hasBP(r) ? `${r.sys}/${r.dia}` : '--', 2, getStatusColor(r.sys, r.dia), 'helvetica', 'bold', 7);
+        centerText(hasBP(r) ? `${r.sys}/${r.dia}` : '--', 2, getStatusColor(r.sys, r.dia), 'helvetica', 'bold', 8.5);
 
         /* Pulse */
-        centerText(hasPulse(r) ? String(r.pulse) : '--', 3, getPulseColor(r.pulse), 'helvetica', 'bold', 7);
+        centerText(hasPulse(r) ? String(r.pulse) : '--', 3, getPulseColor(r.pulse), 'helvetica', 'bold', 8.5);
 
         /* Glucose — value bold, tag semibold smaller */
         if (hasGlucose(r)) {
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7);
+          doc.setFontSize(8.5);
           const valText = formatGlucosePrimary(r.glucoseValue, r.glucoseUnit);
           const tagText = ` (${GLUCOSE_LABELS[r.glucoseCategory]})`;
           const color = getGlucoseColor(r.glucoseValue, r.glucoseCategory, r.glucoseUnit);
           doc.setTextColor(...color);
-          const valWidth = doc.getStringUnitWidth(valText) * 7 / doc.internal.scaleFactor;
+          const valWidth = doc.getStringUnitWidth(valText) * 8.5 / doc.internal.scaleFactor;
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(6);
-          const tagWidth = doc.getStringUnitWidth(tagText) * 6 / doc.internal.scaleFactor;
+          doc.setFontSize(7.5);
+          const tagWidth = doc.getStringUnitWidth(tagText) * 7.5 / doc.internal.scaleFactor;
           const totalWidth = valWidth + tagWidth;
           const cellX = tableStartX + tableCols.slice(0, 4).reduce((a, b) => a + b, 0);
           const textX = cellX + (tableCols[4] / 2) - (totalWidth / 2);
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7);
+          doc.setFontSize(8.5);
           doc.setTextColor(...color);
-          doc.text(valText, textX, rowY + 1.2);
+          doc.text(valText, textX, rowY + 2.2);
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(6);
-          doc.text(tagText, textX + valWidth, rowY + 1.2);
+          doc.setFontSize(7.5);
+          doc.text(tagText, textX + valWidth, rowY + 2.2);
         } else {
-          centerText('--', 4, colors.gray, 'helvetica', 'normal', 6.5);
+          centerText('--', 4, colors.gray, 'helvetica', 'normal', 8);
         }
       });
 
@@ -604,15 +610,15 @@
       doc.line(margin, finalY - 4, pageWidth - margin, finalY - 4);
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
+      doc.setFontSize(8.5);
       doc.setTextColor(...colors.gray);
       doc.text('Developed & Maintained by', pageWidth / 2, finalY, { align: 'center' });
 
       /* Jeweller names, clickable with dotted underline */
       finalY += 5;
-      doc.setFontSize(8);
+      doc.setFontSize(9);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(...colors.primary);
+      doc.setTextColor(...colors.navy);
 
       const whiteMoon = 'WhiteMoon Jeweller';
       const separator = '  |  ';
@@ -633,7 +639,7 @@
       doc.setTextColor(...colors.gray);
       doc.text(separator, jwStartX + wmWidth, finalY);
 
-      doc.setTextColor(...colors.primary);
+      doc.setTextColor(...colors.navy);
       doc.text(asad, jwStartX + wmWidth + sepWidth, finalY);
       doc.link(jwStartX + wmWidth + sepWidth, finalY - 3, asadWidth, 5, { url: 'https://share.google/jHB4SvgAeMeM0FXPk' });
       doc.setDrawColor(...colors.primary);
@@ -645,7 +651,7 @@
          Both are small PNG files in the app folder. */
       finalY += 8;
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
+      doc.setFontSize(8.5);
 
       const WA_ICON = await loadImage('whatsapp_icon.png'), EM_ICON = await loadImage('email_icon.png');
 
@@ -656,7 +662,7 @@
       const iconGap = 1.4;
       const sepGap = 3.5;
 
-      doc.setFontSize(7);
+      doc.setFontSize(8.5);
       const waTextWidth = doc.getTextWidth(waText);
       const emailTextWidth = doc.getTextWidth(emailText);
       const contactSepWidth = doc.getTextWidth(contactSep);
@@ -679,7 +685,7 @@ const totalWidth =
       cX += waTextWidth;
 
       cX += sepGap;
-      doc.setTextColor(...colors.lightGray);
+      doc.setTextColor(...colors.gray);
       doc.text(contactSep, cX, finalY);
       cX += contactSepWidth + sepGap;
 

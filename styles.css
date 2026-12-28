@@ -237,21 +237,24 @@ input:focus, select:focus, textarea:focus { outline: 3px solid #ff830859; outlin
 .splash-foot a[href*='share'] { min-height: 24px; font-weight: 800; }
 .splash-foot .icon { width: 15px; height: 15px; }
 .entry { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); max-width: 460px; margin: 0 auto; }
-.entry-top { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 12px; }
-/* English or Urdu, top right. It stands beside the logo, so nothing moves down much. */
-.lang { align-self: flex-end; display: flex; height: 44px; margin: 0 0 -30px; border-radius: 14px; background: var(--soft); position: relative; z-index: 1; }
-html[dir=rtl] .lang { align-self: flex-start; }
-.lang button { min-width: 44px; padding: 0 9px; border-radius: 14px; font: 600 13px/18px Figtree, 'Noto Sans Arabic', system-ui, sans-serif; color: var(--grey); transition: background 200ms var(--out), color 200ms; }
-.lang [aria-pressed=true] { background: var(--orange); color: var(--navy); font-weight: 700; }
-@media (max-width: 359px) { .lang { margin-bottom: 0; } }
+.entry-top { display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* English or Urdu, top right, with the version below. Slim to look at, 44px high to tap. */
+.entry { position: relative; isolation: isolate; }
+.entry-corner { position: relative; z-index: 3; isolation: isolate; align-self: flex-end; width: 132px; text-align: center; }
+html[dir=rtl] .entry-corner { align-self: flex-start; }
+.lang { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 44px; }
+.lang::before, .lang::after { content: ''; position: absolute; inset: 5px 0; border-radius: 17px; }
+.lang::after { z-index: -2; background: #fff; box-shadow: inset 0 0 0 1.5px var(--edge); }
+.lang::before { z-index: -1; right: 50%; background: var(--navy); }
+html[lang=ur] .lang::before { transform: translateX(100%); }
+.lang button { min-height: 44px; border-radius: 17px; font: 700 14px/24px Figtree, 'Noto Sans Arabic', system-ui, sans-serif; color: var(--navy); }
+.lang [lang=ur] { font-size: 15px; line-height: 26px; }
+.lang [aria-pressed=true] { color: #fff; }
 
-.entry-top .logo-mark { width: 104px; height: 104px; margin-bottom: 6px; }
-.entry-top .draw svg path { animation-duration: 1800ms; animation-iteration-count: 2; }
 .entry-top .wordmark { font-size: 28px; line-height: 34px; } .entry-top .tagline { font-size: 15px; line-height: 22px; }
 .entry-version { font-size: 13px; line-height: 18px; color: var(--grey); }
-.scene { flex: 1; display: grid; place-items: center; min-height: 150px; padding: 8px 0; }
-.scene > svg { width: 100%; max-height: 250px; overflow: visible; }
-.entry-panel { display: grid; gap: 16px; }
+.entry-note { font-size: 13px; line-height: 18px; color: var(--grey); }
+.entry-panel { display: grid; gap: 16px; margin-top: 14px; }
 .entry-hello { font-size: 20px; line-height: 26px; font-weight: 700; text-align: center; }
 .entry-main { display: grid; grid-template-columns: 1fr 72px 72px; gap: 10px; }
 .entry-main .btn { min-height: 64px; border-radius: 20px; font-size: 18px; }
@@ -260,31 +263,28 @@ html[dir=rtl] .lang { align-self: flex-start; }
 .entry-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-top: 14px; border-top: var(--hair); }
 .entry-quick button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 2px; font-size: 12.500px; line-height: 16px; font-weight: 600; text-wrap: balance; }
 .entry-quick i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: #F3F5F8; }
-/* One day in the journal, 11 seconds */
-.sc-base { fill: none; stroke: #E4E9F0; stroke-width: 1.5; }
-.sc-line { fill: none; stroke: var(--navy); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: sc-line 11s linear infinite; }
-.sc-sun, .sc-moon { transform-origin: 180px 196px; }
-.sc-sun { animation: sc-sun 11s linear infinite; } .sc-moon { fill: #4A67A6; opacity: 0; animation: sc-moon 11s linear infinite; }
-.sc-rays { stroke: #FFB20F; stroke-width: 4; stroke-linecap: round; transform-origin: 180px 56px; animation: spin 24s linear infinite; }
-.sc-stars { fill: #7F97CC; opacity: 0; animation: sc-stars 11s linear infinite; } .sc-stars path { transform-box: fill-box; transform-origin: center; animation: twinkle 1800ms ease-in-out calc(var(--n) * -430ms) infinite; }
-.sc-chip text { fill: var(--navy); font-size: 13px; font-weight: 600; text-anchor: middle; }
-.sc-chip { transform-box: fill-box; transform-origin: center; animation: sc-chip-1 11s var(--out) infinite; }
-.sc-chip:nth-of-type(3) { animation-name: sc-chip-2; } .sc-chip:nth-of-type(4) { animation-name: sc-chip-3; }
-.sc-disc { fill: #fff; stroke: currentColor; stroke-width: 1.5; }
-.sc-tick circle { fill: #2F9E62; stroke: #fff; stroke-width: 2; } .sc-tick path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sc-tick { opacity: 0; animation: sc-tick-1 11s linear infinite; }
-.sc-chip:nth-of-type(3) .sc-tick { animation-name: sc-tick-2; } .sc-chip:nth-of-type(4) .sc-tick { animation-name: sc-tick-3; }
-@keyframes sc-tick-1 { 0%, 18% { opacity: 0; } 21%, 100% { opacity: 1; } }
-@keyframes sc-tick-2 { 0%, 41% { opacity: 0; } 44%, 100% { opacity: 1; } }
-@keyframes sc-tick-3 { 0%, 65% { opacity: 0; } 68%, 100% { opacity: 1; } }
-@keyframes sc-line { 0% { stroke-dashoffset: 1; opacity: 1; } 74%, 94% { stroke-dashoffset: 0; opacity: 1; } 99%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes sc-sun { 0% { transform: rotate(-92deg); opacity: 1; } 54%, 98% { transform: rotate(92deg); opacity: 1; } 99%, 100% { transform: rotate(92deg); opacity: 0; } }
-@keyframes sc-moon { 0%, 52% { transform: rotate(-92deg); opacity: 1; animation-timing-function: ease-out; } 76%, 94% { transform: none; opacity: 1; } 99%, 100% { transform: none; opacity: 0; } }
-@keyframes sc-stars { 0%, 58% { opacity: 0; } 68%, 94% { opacity: 1; } 99%, 100% { opacity: 0; } }
+/* The journal that opens from the logo (journal.js) */
+.journal { flex: 1; position: relative; min-height: 236px; max-height: 340px; margin: 0 -16px; perspective: 1100px; touch-action: pan-y; direction: ltr; user-select: none; -webkit-user-select: none; }
+.journal svg text { font-family: Figtree, 'Noto Sans Arabic', system-ui, sans-serif; }
+.j-flow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.j-fade { position: absolute; inset: 0; }
+.j-book { position: absolute; left: 50%; top: 50%; width: 380px; height: 380px; margin: -190px 0 0 -190px; transform-style: preserve-3d; }
+.j-note { position: absolute; inset: 0; opacity: 0; overflow: visible; }
+.j-rings { pointer-events: none; transform: translateZ(2px); }
+.j-leaf { position: absolute; left: 73px; top: 66px; width: 256px; height: 286px; transform-origin: -39px 50%; transform-style: preserve-3d; cursor: grab; }
+.j-cover { position: absolute; inset: 0; transform-origin: 34px 50%; transform-style: preserve-3d; }
+.j-cover img { position: absolute; inset: 0; width: 380px; height: 380px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.j-cover i { position: absolute; left: 28px; top: 44px; width: 290px; height: 318px; border-radius: 30px; background: linear-gradient(90deg, #FFA233, #FF7A05); transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.j-face { position: absolute; inset: 0; border-radius: 16px; background: #fff; box-shadow: 0 1px 5px #101a3133; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.j-back { transform: rotateY(180deg); }
+.j-face svg { display: block; width: 100%; height: 100%; }
+.j-hold { touch-action: none; cursor: pointer; }
+.j-cards { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.j-gl { position: absolute; left: 50%; top: 50%; width: 168px; height: 192px; margin: -96px 0 0 -84px; border-radius: 24px; padding: 16px; border: 1.5px solid #fff; box-shadow: 0 12px 26px #101a3130; visibility: hidden; pointer-events: auto; cursor: grab; }
+.j-gl div { display: flex; flex-direction: column; height: 100%; }
+.j-gl svg { width: 36px; height: 36px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.j-gl b { font-size: 16px; line-height: 24px; margin-top: auto; } .j-gl strong { font-size: 38px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; } .j-gl span { font-size: 14px; font-weight: 600; line-height: 22px; }
 @keyframes twinkle { 50% { transform: scale(.55); opacity: .5; } }
-@keyframes sc-chip-1 { 0%, 16% { opacity: .25; transform: scale(.8); } 20%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
-@keyframes sc-chip-2 { 0%, 39% { opacity: .25; transform: scale(.8); } 43%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
-@keyframes sc-chip-3 { 0%, 63% { opacity: .25; transform: scale(.8); } 67%, 94% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
 /* Five dots */
 .pins { position: relative; display: flex; justify-content: center; gap: 18px; padding: 12px 0; }
 .pins input { position: absolute; inset: 0; height: 100%; opacity: 0; }
@@ -626,7 +626,6 @@ dialog::backdrop { background: #101a3166; animation: fade 200ms; }
 @keyframes float-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 @keyframes pulse-line { from { stroke-dashoffset: .28; opacity: 1; } 95% { opacity: 1; } to { stroke-dashoffset: -1; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .sc-tick { opacity: 1; } /* one still picture */
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 @media (max-width: 389px) {
@@ -634,7 +633,7 @@ dialog::backdrop { background: #101a3166; animation: fade 200ms; }
   .num-table { font-size: 13px; } .num-table th, .num-table td { padding: 10px 2px; } .otp { gap: 5px; }
   .dates { gap: 4px; } .dates button { font-size: 13.5px; } .stats dt { font-size: 13px; }
 }
-@media (max-height: 640px) { .splash .logo-mark { width: 120px; height: 120px; } .entry-top .logo-mark { width: 76px; height: 76px; } .scene { min-height: 110px; } .scene > svg { max-height: 150px; } }
+@media (max-height: 640px) { .splash .logo-mark { width: 120px; height: 120px; } .journal { min-height: 174px; } }
 
 @media (max-width: 374px) { #pageTitle { font-size: 17px; } }
 @media (max-width: 350px) {

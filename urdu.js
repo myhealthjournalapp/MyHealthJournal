@@ -28,7 +28,7 @@
     // Login, lock and account
     'Log, Track &': 'لکھیں، نظر رکھیں اور', 'Live Well!': 'صحت مند رہیں!', 'Developed & Maintained by': 'تیاری اور دیکھ بھال:',
     'Welcome': 'خوش آمدید', 'Welcome Back': 'دوبارہ خوش آمدید', 'Login': 'لاگ اِن', 'PIN': 'پن', 'Fingerprint': 'فنگر پرنٹ',
-    'Register Account': 'اکاؤنٹ بنائیں', 'Switch Account': 'اکاؤنٹ بدلیں', 'Change PIN': 'پن بدلیں', 'Change Password': 'پاس ورڈ بدلیں',
+    'Readings shown are examples.': 'یہ ریڈنگز صرف مثال ہیں۔', 'Register Account': 'اکاؤنٹ بنائیں', 'Switch Account': 'اکاؤنٹ بدلیں', 'Change PIN': 'پن بدلیں', 'Change Password': 'پاس ورڈ بدلیں',
     'Privacy Policy': 'پرائیویسی پالیسی', 'Terms of Service': 'استعمال کی شرائط', 'Your Login': 'آپ کا لاگ اِن', 'Full Name': 'پورا نام',
     'Primary Email': 'بنیادی ای میل', 'We send a code to this address.': 'ہم اس پتے پر ایک کوڈ بھیجتے ہیں۔', 'Password': 'پاس ورڈ',
     'At least 8 characters': 'کم از کم 8 حروف', 'A letter and a number': 'ایک حرف اور ایک عدد', 'About You': 'آپ کے بارے میں', 'For your reports.': 'آپ کی رپورٹوں کے لیے۔',

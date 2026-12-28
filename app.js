@@ -2214,17 +2214,6 @@ function setupEverywhere() {
   setInterval(() => { checkAutoBackup(); sendDailyCopy(); }, 5 * 60000);
 }
 
-/* One day in the journal: the sun rises and sets, the moon follows, a heartbeat writes the line, and the three readings are ticked off. */
-const scene = id => `<svg viewBox="0 0 360 230"><defs><radialGradient id="sun-${id}" cx=".38" cy=".34" r=".75"><stop stop-color="#FFE794"/><stop offset="1" stop-color="#FFBE1A"/></radialGradient><clipPath id="sky-${id}"><path d="M0-20H360V155H0z"/></clipPath></defs>
-  <g clip-path="url(#sky-${id})">
-    <g class="sc-stars">${[[92, 62, 5], [262, 44, 6], [236, 92, 4], [122, 104, 4], [288, 96, 4]].map(([x, y, r], n) => `<path style="--n:${n}" d="M${x} ${y - r}q${r * .18} ${r * .82} ${r} ${r}q${-r * .82} ${r * .18} ${-r} ${r}q${-r * .18} ${-r * .82} ${-r} ${-r}q${r * .82} ${-r * .18} ${r} ${-r}z"/>`).join('')}</g>
-    <g class="sc-sun"><g class="sc-rays">${Array.from({ length: 12 }, (_, i) => `<path d="M180 ${i % 2 ? 24 : 20}V29" transform="rotate(${i * 30} 180 56)"/>`).join('')}</g><circle cx="180" cy="56" r="20" fill="url(#sun-${id})"/></g>
-    <g class="sc-moon"><path d="M187 34a23 23 0 1 0 15 33a19 19 0 0 1-15-33z"/></g>
-  </g>
-  <path class="sc-base" d="M12 156H348"/>
-  <path class="sc-line" pathLength="1" d="M12 156H40l7-12 8 21 9-33 7 30 6-6H154l7-12 8 21 9-33 7 30 6-6H268l7-12 8 21 9-33 7 30 6-6H348"/>
-  ${[[66, 'cuff', '#FF8308', 'Blood Pressure'], [180, 'drop', '#2F74E0', 'Blood Glucose'], [294, 'beat', '#D9485F', 'Pulse']].map(([x, i, c, t]) => `<g class="sc-chip" style="color:${c}"><circle class="sc-disc" cx="${x}" cy="190" r="20"/><svg x="${x - 11}" y="179" width="22" height="22" class="icon"><use href="#i-${i}"/></svg><text x="${x}" y="227">${t}</text><g class="sc-tick"><circle cx="${x + 16}" cy="176" r="8"/><path d="m${x + 12.5} 176 2.5 2.5 4.5-5"/></g></g>`).join('')}</svg>`;
-
 function endSplash() {
   $id('app').hidden = false;
   $id('splash').classList.add('done');
@@ -2232,7 +2221,6 @@ function endSplash() {
 }
 
 async function start() {
-  for (const box of $$('[data-scene]')) box.innerHTML = scene(box.closest('dialog') ? 'lock' : 'login');
   mhjKeys.prepare();
   setupEverywhere(); setupLock(); setupAuthForms(); setupHistory(); setupRecord(); setupProfile(); setupBackup(); setupRecords(); setupDanger(); setupEntry(); setupHome(); setupEmailList();
   $id('trendMetric').addEventListener('click', e => { if (e.target.dataset.value) { setPressed('trendMetric', [e.target.dataset.value]); renderers.trends(); } });
